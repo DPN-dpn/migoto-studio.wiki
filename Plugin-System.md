@@ -26,7 +26,7 @@ Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 �
 | **Python Runner** | `src/plugins/builtin/python-runner/` | 파이썬 자동화 스크립트 실행 및 결과를 에디터에 삽입 | `context.ui` (Select, CodeEditor, Console), `context.system.exec` |
 | **DDS / 텍스처 뷰어** | `src/plugins/builtin/asset-viewer/` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 | `context.editor.registerCustomViewer` |
 | **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 에러 수정 제안, 토글 구문 생성 AI 도구 | `context.ui.createChatMessage`, `createDetails`, `context.fetch` |
-| **리소스 파일 검사기** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일의 실재성 실시간 검사 및 경고 | `context.linter.registerRule`, `context.ui.registerSidebarView` |
+| **리소스 파일 검사기** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일의 실재성 실시간 검사 및 경고 | `context.linter.registerRule` |
 | **ZZMI 지원** | `src/plugins/builtin/zzmi-support/` | 젠레스 존 제로 모드 전용 문법 검증 및 슬롯픽스 템플릿 지원 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate` |
 
 ---

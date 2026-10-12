@@ -19,13 +19,15 @@ Migoto Studio는 다양한 모딩 도구와 에셋 뷰어를 안전하게 추가
 
 ## 2. 기본 내장 플러그인 (공식 참조 예제)
 
-Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 동작하는 3개의 플러그인이 모듈화되어 포함되어 있어, 새 플러그인 제작 시 완벽한 표준 참조 코드로 활용할 수 있습니다:
+Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 동작하는 5개의 플러그인이 모듈화되어 포함되어 있어, 새 플러그인 제작 시 완벽한 표준 참조 코드로 활용할 수 있습니다:
 
 | 플러그인 | 위치 | 설명 | 활용 API |
 | :--- | :--- | :--- | :--- |
 | **Python Runner** | `src/plugins/builtin/python-runner/` | 파이썬 자동화 스크립트 실행 및 결과를 에디터에 삽입 | `context.ui` (Select, CodeEditor, Console), `context.system.exec` |
 | **DDS / 텍스처 뷰어** | `src/plugins/builtin/asset-viewer/` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 | `context.editor.registerCustomViewer` |
 | **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 에러 수정 제안, 토글 구문 생성 AI 도구 | `context.ui.createChatMessage`, `createDetails`, `context.fetch` |
+| **리소스 파일 검사기** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일의 실재성 실시간 검사 및 경고 | `context.linter.registerRule`, `context.ui.registerSidebarView` |
+| **ZZMI 지원** | `src/plugins/builtin/zzmi-support/` | 젠레스 존 제로 모드 전용 문법 검증 및 슬롯픽스 템플릿 지원 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate` |
 
 ---
 
@@ -48,7 +50,7 @@ my-mod-plugin/
   "version": "1.0.0",
   "description": "3DMigoto 모드 개발을 지원하는 커스텀 플러그인입니다.",
   "author": "ModderName",
-  "icon": "MOD",
+  "icon": "sparkles",
   "category": "tools",
   "location": "좌측 사이드바 탭",
   "main": "main.js"
@@ -60,7 +62,11 @@ my-mod-plugin/
 - `version`: 시맨틱 버전 (예: `1.0.0`)
 - `description`: 플러그인 설명
 - `author`: 제작자 이름
-- `icon`: 액티비티 바에 표시될 2~3글자 단축 코드 (예: `PY`, `IMG`, `AI`, `MOD`, `PLG`)
+- `icon`: 액티비티 바 및 플러그인 목록에 표시될 아이콘. 아래 형태를 모두 완벽히 지원합니다:
+  - **SVG 프리셋 키워드**: `sparkles` (AI), `image` (텍스처), `python` (파이썬), `file-check` (검사), `gamepad` (게임), `zap` (번개), `terminal` (터미널), `code` (코드), `tool` (도구), `puzzle` (퍼즐)
+  - **직접 입력한 SVG 마크업**: `<svg viewBox="0 0 24 24" ...>...</svg>`
+  - **이모지 문자열**: 이모지 아이콘
+  - **텍스트 약어**: 영문 약어 텍스트
 - `category`: `tools` | `assets` | `ai` | `general`
 - `main`: 진입점 스크립트 파일명 (기본값: `main.js` 또는 `plugin.js`)
 

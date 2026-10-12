@@ -26,7 +26,7 @@ Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 �
 | **Python Runner** | `src/plugins/builtin/python-runner/` | 파이썬 자동화 스크립트 실행 및 결과를 에디터에 삽입 | `context.ui` (Select, CodeEditor, Console), `context.system.exec` |
 | **DDS / 텍스처 뷰어** | `src/plugins/builtin/asset-viewer/` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 | `context.editor.registerCustomViewer` |
 | **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 에러 수정 제안, 토글 구문 생성 AI 도구 | `context.ui.createChatMessage`, `createDetails`, `context.fetch` |
-| **리소스 파일 검사기** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일의 실재성 실시간 검사 및 경고 | `context.linter.registerRule` |
+| **커스텀 린트** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일의 실재성 검사 및 XXMI 네임스페이스 변수/함수 유효성 실시간 검사 | `context.linter.registerRule`, `context.linter.registerAllowedVariable` |
 | **ZZMI 지원** | `src/plugins/builtin/zzmi-support/` | 젠레스 존 제로 모드 전용 문법 검증 및 슬롯픽스 템플릿 지원 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate` |
 
 ---
@@ -345,16 +345,27 @@ context.storage.set('last_script', currentCode);
 
 ### 8) 린터 및 문법 검사 확장 API (`context.linter`)
 
-플러그인에서 커스텀 진단/린트 규칙을 추가하거나, 특정 프레임워크 전용 문법을 허용 목록에 등록합니다:
+플러그인에서 커스텀 진단/린트 규칙을 추가하거나, 네임스페이스 및 프레임워크 전용 변수/리소스를 허용 목록에 등록합니다:
 
-- **`registerRule(rule)`**: 커스텀 린트 규칙을 등록합니다:
+- **`registerRule(rule)`**: 커스텀 린트 규칙을 등록합니다.
+  - `ctx` 객체는 현재 파일뿐만 아니라 모드 폴더 전체를 조회할 수 있는 고수준 헬퍼를 제공합니다:
+    - `model`: Monaco 텍스트 모델 (`getLineCount()`, `getLineContent(line)`, `getValue()`)
+    - `file`: 현재 열린 파일 메타데이터 (`{ name, path, location } | null`)
+    - `folder`: 현재 열린 모드 폴더 경로 (`string | null`, 단일 INI 열기 시 `null`)
+    - `fileExists(relPath)`: 모드 폴더 내 파일 존재 여부 비동기 확인 (`Promise<boolean>`)
+    - `readTextFile(path)`: 모드 폴더 내 다른 INI/텍스트 파일 내용 비동기 읽기 (`Promise<string>`)
+    - `getAllFiles()`: 모드 폴더 내 전체 상대 경로 목록 반환 (`string[]`)
   ```typescript
   context.linter.registerRule({
     id: 'verify-files',
     name: '모드 파일 실재성 검사',
     check: async (ctx) => {
-      // ctx: { model, file, folder, fileExists(relPath): Promise<boolean> }
+      // 단일 INI 파일 모드인 경우 건너뛰기
+      if (!ctx.folder) return [];
+
       const diags = [];
+      // 모드 폴더 내 전체 파일 목록 조회
+      const allFiles = ctx.getAllFiles ? ctx.getAllFiles() : [];
       // 검증 로직 수행...
       if (missing) {
         diags.push({
@@ -370,8 +381,22 @@ context.storage.set('last_script', currentCode);
     }
   });
   ```
+
+- **`registerAllowedVariable(patternOrPredicate)`**:
+  - 외부 네임스페이스 변수(`$\Namespace\var`, `$Namespace\var`), 풀 변수 등 로컬 INI의 `[Constants]`에 선언되지 않아도 정상으로 취급해야 하는 변수 패턴이나 동적 검증 함수를 등록합니다:
+  - 문자열(`string`), 정규식(`RegExp`), 또는 `(name: string) => boolean` 콜백 함수를 전달할 수 있습니다.
+  ```typescript
+  // 정규식으로 등록 (예: 모든 네임스페이스 변수 허용)
+  context.linter.registerAllowedVariable(/^\$?(\\)?[a-zA-Z0-9_]+\\[a-zA-Z0-9_]+/i);
+
+  // 동적 판정 콜백 등록 (예: 모드 폴더 색인 결과와 대조)
+  context.linter.registerAllowedVariable((varName) => {
+    return myNamespaceIndex.hasVariable(varName);
+  });
+  ```
+
 - **`registerAllowedResource(pattern)`**:
-  - ZZMI나 특수 인젝터의 내장 커맨드리스트(예: `CommandList\ZZMI\SetTextures`)처럼 로컬 ini에 정의되지 않아도 정상으로 취급해야 하는 리소스 패턴을 등록합니다:
+  - ZZMI나 특수 인젝터의 내장 커맨드리스트(예: `CommandList\ZZMI\SetTextures`), 외부 공유 셰이더 등 로컬 INI에 정의되지 않아도 정상으로 취급해야 하는 리소스/섹션 패턴을 등록합니다:
   ```typescript
   context.linter.registerAllowedResource(/^commandlist\\zzmi\\/i);
   context.linter.registerAllowedResource('CommandList\\ZZMI\\SetTextures');

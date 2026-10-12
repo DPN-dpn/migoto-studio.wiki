@@ -1,78 +1,386 @@
 # 플러그인 시스템 및 개발 가이드
 
-Migoto Studio는 다양한 모딩 확장 기능을 안전하게 추가할 수 있는 독립형 플러그인 시스템을 갖추고 있습니다.
+Migoto Studio는 다양한 모딩 도구와 에셋 뷰어를 안전하게 추가하고 확장할 수 있는 독립형 플러그인 시스템을 갖추고 있습니다.
 
 ---
 
 ## 1. 아키텍처 및 철학
 
 - **코어 탈종속화 (Decoupled Core)**:
-  - 코어 에디터는 플러그인에 종속되지 않습니다. 모든 플러그인을 비활성화하더라도 파일 탐색기, 문법 분석기, 템플릿 패널 등 핵심 기능은 100% 온전하게 작동합니다.
-- **Web Worker 샌드박스 격리**:
-  - 외부 플러그인은 격리된 Web Worker 환경에서 실행되어 메인 UI 스레드와 분리되며, 앱의 안정성을 해치지 않습니다.
+  - 코어 에디터는 플러그인에 종속되지 않습니다. 모든 플러그인을 비활성화하더라도 파일 탐색기, 문법 린터, 키 입력 도우미, 파일 비교(Diff) 등 핵심 기능은 100% 온전하게 작동합니다.
+- **공식 플러그인 API 및 UI 빌더 기반 개발**:
+  - 원시 HTML 문자열이나 복잡한 저수준 DOM 조작을 탈피하고, Migoto Studio가 제공하는 선언적이고 타입 안전한 공식 API(`context.ui`, `context.editor` 등)를 통해 UI와 로직을 우아하게 구성할 수 있습니다.
+- **자동 생명주기 및 리소스 정리**:
+  - 플러그인이 비활성화되면 등록되었던 사이드바 탭, 상태바 위젯, 커스텀 에셋 뷰어가 자동으로 해제되어 메모리 누수 없이 깨끗하게 복구됩니다.
+- **플러그인별 독립 격리 스토리지**:
+  - 플러그인마다 분리된 네임스페이스의 저장소(`context.storage`)를 제공하여 설정값을 안전하게 영속화합니다.
 
 ---
 
-## 2. 기본 내장 플러그인
+## 2. 기본 내장 플러그인 (공식 참조 예제)
 
-Migoto Studio에는 기본적으로 3가지 유용한 모딩 도구가 사전 탑재되어 있습니다:
+Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 동작하는 3개의 플러그인이 모듈화되어 포함되어 있어, 새 플러그인 제작 시 완벽한 표준 참조 코드로 활용할 수 있습니다:
 
-| 플러그인 | 설명 |
-| :--- | :--- |
-| **Python Runner** | 모드 변환 스크립트, 버텍스 버퍼 추출 도구 등 모딩에 자주 사용되는 파이썬 자동화 스크립트를 에디터 내부에서 바로 실행합니다. |
-| **DDS / Image Viewer** | 게임 내 3D 텍스처 파일인 DirectDraw Surface(`.dds`) 및 일반 이미지(`.png`, `.jpg`)를 에디터 내에서 실시간으로 디코딩하고 시각화합니다. |
-| **AI Assistant** | 모드 INI 구조 분석, 에러 수정 제안, 토글 구문 생성 등을 지원하는 AI 보조 도구입니다. |
-
----
-
-## 3. 플러그인 관리자 활용 (`Ctrl+Shift+P`)
-
-액티비티 바의 **[플러그인]** 탭을 클릭하여 설치된 플러그인을 관리할 수 있습니다:
-
-- **활성화 / 비활성화 토글**: 스위치를 클릭하여 불필요한 플러그인을 즉시 끌 수 있습니다.
-- **툴바 순서 조절**: 플러그인 카드의 상하 스텝퍼 버튼(`▲` / `▼`)을 눌러 액티비티 바에서 표시되는 아이콘 순서를 자유롭게 조정할 수 있습니다.
-- **외부 플러그인 설치**: 상단 [플러그인 설치] 버튼을 눌러 `.zip` 형식으로 패키징된 커스텀 플러그인을 추가할 수 있습니다.
+| 플러그인 | 위치 | 설명 | 활용 API |
+| :--- | :--- | :--- | :--- |
+| **Python Runner** | `src/plugins/builtin/python-runner/` | 파이썬 자동화 스크립트 실행 및 결과를 에디터에 삽입 | `context.ui` (Select, CodeEditor, Console), `context.system.exec` |
+| **DDS / 텍스처 뷰어** | `src/plugins/builtin/asset-viewer/` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 | `context.editor.registerCustomViewer` |
+| **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 에러 수정 제안, 토글 구문 생성 AI 도구 | `context.ui.createChatMessage`, `createDetails`, `context.fetch` |
 
 ---
 
-## 4. 커스텀 플러그인 개발 명세
+## 3. 플러그인 패키지 구조 및 매니페스트 (`plugin.json`)
 
-자신만의 플러그인을 제작하여 배포할 수 있습니다. 플러그인은 `.zip` 아카이브 내에 `manifest.json`과 실행 스크립트를 포함해야 합니다.
+플러그인은 독립된 디렉터리 또는 배포용 `.zip` 아카이브로 구성됩니다:
 
-### 1) manifest.json 기본 구조
+```
+my-mod-plugin/
+├── plugin.json       # 플러그인 메타데이터 매니페스트 (필수)
+├── main.js           # 플러그인 실행 진입점 (필수, TypeScript의 경우 빌드된 index.js)
+└── README.md         # 플러그인 설명 및 안내 문서 (권장)
+```
+
+### `plugin.json` 작성 규격
 ```json
 {
-  "id": "my-custom-mod-tool",
-  "name": "My Custom Mod Tool",
+  "id": "my-mod-tool",
+  "name": "내 커스텀 모드 도구",
   "version": "1.0.0",
-  "description": "3DMigoto 모드 보조 도구 플러그인",
+  "description": "3DMigoto 모드 개발을 지원하는 커스텀 플러그인입니다.",
   "author": "ModderName",
-  "entry": "dist/index.js",
-  "icon": "icon.svg",
-  "contributes": {
-    "views": [
-      {
-        "id": "custom-panel",
-        "title": "커스텀 도구",
-        "icon": "tools"
-      }
-    ]
-  }
+  "icon": "MOD",
+  "category": "tools",
+  "location": "좌측 사이드바 탭",
+  "main": "main.js"
 }
 ```
 
-### 2) 메시지 통신 인터페이스
-플러그인은 메인 스레드와 표준 `postMessage` 규격으로 통신합니다:
+- `id`: 고유 식별자 (영문 소문자, 숫자, 하이픈 권장, 기존 플러그인과 중복 불가)
+- `name`: 화면에 표시될 플러그인 이름
+- `version`: 시맨틱 버전 (예: `1.0.0`)
+- `description`: 플러그인 설명
+- `author`: 제작자 이름
+- `icon`: 액티비티 바에 표시될 2~3글자 단축 코드 (예: `PY`, `IMG`, `AI`, `MOD`, `PLG`)
+- `category`: `tools` | `assets` | `ai` | `general`
+- `main`: 진입점 스크립트 파일명 (기본값: `main.js` 또는 `plugin.js`)
 
+---
+
+## 4. 플러그인 기본 작성법
+
+플러그인은 `activate`와 `deactivate` 생명주기 함수를 가진 객체를 `default`로 export합니다.
+
+### 1) TypeScript 환경 (`definePlugin`)
+TypeScript로 플러그인을 제작할 때는 `definePlugin` 헬퍼 함수를 사용하여 완전한 타입 추론과 자동 완성을 지원받을 수 있습니다:
+
+```typescript
+import { definePlugin, type PluginContext } from './api';
+
+export default definePlugin({
+  activate(context: PluginContext) {
+    context.ui.showToast('플러그인이 성공적으로 로드되었습니다.', 'info');
+  },
+  deactivate() {
+    // 플러그인 비활성화 시 정리 작업 (필요한 경우)
+  }
+});
+```
+
+### 2) JavaScript 환경 (바닐라 JS)
 ```javascript
-// 플러그인 진입 스크립트 예시 (Worker)
-self.onmessage = (event) => {
-  const { type, payload } = event.data;
-  if (type === 'INIT') {
-    self.postMessage({
-      type: 'LOG',
-      payload: '플러그인이 성공적으로 초기화되었습니다.'
-    });
+export default {
+  activate(context) {
+    context.ui.showToast('플러그인이 성공적으로 로드되었습니다.', 'info');
+  },
+  deactivate() {
+    // 정리 작업
   }
 };
 ```
+
+---
+
+## 5. 플러그인 공식 API 상세 레퍼런스 (`context`)
+
+플러그인 `activate(context)` 함수로 전달되는 `context` 객체는 에디터, UI, 작업영역, 시스템 프로세스를 제어할 수 있는 고수준 메서드를 제공합니다.
+
+### 1) 고수준 UI 빌더 API (`context.ui`)
+
+Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 요소를 간결하게 생성합니다:
+
+#### `context.ui.createPanelHeader(title: string)`
+- **반환값**: `HTMLElement`
+- 패널 상단 표준 섹션 헤더를 생성합니다.
+
+#### `context.ui.createSelect(options)`
+- **매개변수**:
+  - `label?: string`: 폼 라벨
+  - `options: Array<string | { value: string, label: string }>`: 선택 목록
+  - `value?: string`: 초기 선택값
+  - `onChange?: (value: string) => void`: 값 변경 콜백
+- **반환값**: `{ row, select, getValue(): string, setValue(val: string): void }`
+
+#### `context.ui.createInput(options)`
+- **매개변수**:
+  - `label?: string`: 폼 라벨
+  - `type?: string`: 인풋 타입 (기본 `text`, `password` 등)
+  - `placeholder?: string`: 플레이스홀더
+  - `value?: string`: 초기 입력값
+  - `onInput?: (value: string) => void`: 입력 콜백
+- **반환값**: `{ row, input, getValue(): string, setValue(val: string): void }`
+
+#### `context.ui.createCheckbox(options)`
+- **매개변수**:
+  - `label: string`: 체크박스 라벨
+  - `checked?: boolean`: 초기 체크 상태
+  - `onChange?: (checked: boolean) => void`: 상태 변경 콜백
+- **반환값**: `{ row, checkbox, isChecked(): boolean, setChecked(c: boolean): void }`
+
+#### `context.ui.createButton(options)`
+- **매개변수**:
+  - `text: string`: 버튼 텍스트
+  - `variant?: 'primary' | 'secondary' | 'small' | 'danger'`: 버튼 스타일 (기본 `secondary`)
+  - `disabled?: boolean`: 비활성화 여부
+  - `onClick?: (e: MouseEvent) => void | Promise<void>`: 클릭 이벤트 핸들러
+- **반환값**: `HTMLButtonElement`
+
+#### `context.ui.createButtonRow(buttons: HTMLElement[])`
+- **반환값**: `HTMLElement`
+- 여러 버튼을 가로로 정렬하는 버튼 바 레이아웃 컨테이너를 생성합니다.
+
+#### `context.ui.createCodeEditor(options)`
+- **매개변수**:
+  - `label?: string`: 에디터 상단 라벨
+  - `value?: string`: 초기 코드 내용
+  - `placeholder?: string`: 안내 문구
+  - `rows?: number`: 초기 행 수
+  - `onInput?: (value: string) => void`: 내용 변경 콜백
+- **반환값**: `{ container, textarea, getValue(): string, setValue(val: string): void }`
+
+#### `context.ui.createConsole(options)`
+- **매개변수**:
+  - `title?: string`: 콘솔 제목 (기본 `Console`)
+  - `placeholder?: string`: 비어있을 때 표시할 안내 문구
+  - `onClear?: () => void`: 콘솔 지우기 버튼 클릭 콜백
+- **반환값**:
+  - `container`: 전체 컨테이너 요소
+  - `output`: 텍스트 출력 프리뷰 요소
+  - `append(text: string)`: 콘솔 끝에 로그 추가 및 자동 스크롤
+  - `set(text: string)`: 콘솔 내용 전체 치환
+  - `clear()`: 콘솔 내용 비우기
+
+#### `context.ui.createDetails(options)`
+- **매개변수**:
+  - `summary: string`: 접이식 요약 제목
+  - `children?: HTMLElement[]`: 내부에 포함할 자식 요소 배열
+  - `open?: boolean`: 초기 펼침 여부
+- **반환값**: `HTMLDetailsElement`
+
+#### `context.ui.createChatMessage(options)`
+- **매개변수**:
+  - `role: 'user' | 'assistant'`: 발화자 역할
+  - `badge: string`: 역할 배지 텍스트 (예: `USER`, `AI`)
+  - `content: string`: 메시지 본문 (마크다운 코드 블록 ` ``` ` 지원)
+  - `onInsertCode?: (code: string) => void`: 코드 블록 내 '에디터에 삽입' 버튼 클릭 시 콜백
+  - `onCopyCode?: (code: string) => void`: 코드 블록 내 '복사' 버튼 클릭 시 콜백
+- **반환값**: `HTMLElement`
+
+---
+
+### 2) UI 통합 API (`context.ui`)
+
+- **`context.ui.registerSidebarView(options)`**
+  - 좌측 액티비티 바에 전용 탭을 등록하고 클릭 시 표시될 사이드바 패널을 연결합니다:
+  ```typescript
+  context.ui.registerSidebarView({
+    id: 'my-tool',
+    title: '내 모드 도구',
+    icon: 'MOD',
+    render(container) {
+      const header = context.ui.createPanelHeader('내 도구 패널');
+      container.append(header);
+      return () => {
+        // 패널 언마운트 시 정리 로직 (선택 사항)
+      };
+    }
+  });
+  ```
+- **`context.ui.showModal(title, render)`**
+  - 화면 중앙에 커스텀 모달 다이얼로그를 엽니다:
+  ```typescript
+  context.ui.showModal('고급 설정', (container, close) => {
+    const btn = context.ui.createButton({
+      text: '닫기',
+      onClick: () => close()
+    });
+    container.append(btn);
+  });
+  ```
+- **`context.ui.showToast(message, type?)`**
+  - 우측 상단에 알림 토스트를 출력합니다 (`type`: `'info'` | `'warn'` | `'error'`).
+- **`context.ui.registerStatusBarItem(options)`**
+  - 하단 상태바에 클릭 가능한 버튼 항목을 추가합니다 (`{ id, text, tooltip?, onClick? }`).
+
+---
+
+### 3) 에디터 제어 API (`context.editor`)
+
+- `getText()`: 현재 열려 있는 에디터 문서의 전체 문자열을 가져옵니다.
+- `getSelectedText()`: 현재 사용자가 드래그하여 선택한 텍스트를 가져옵니다.
+- `insertText(text)`: 에디터의 현재 커서 위치에 텍스트를 삽입합니다.
+- `replaceSelection(text)`: 현재 선택 영역을 새 텍스트로 치환합니다.
+- `getCursor()`: 현재 커서의 위치 `{ lineNumber, column }`를 반환합니다.
+- `setCursor(line, col)`: 커서 위치를 지정된 좌표로 이동합니다.
+- **`registerCustomViewer(options)`**:
+  - 특정 파일 확장자를 열었을 때 일반 텍스트 대신 커스텀 인터랙티브 뷰어 탭으로 렌더링하도록 등록합니다:
+  ```typescript
+  context.editor.registerCustomViewer({
+    id: 'model-viewer',
+    name: '3D 모델 뷰어',
+    extensions: ['buf', 'ib'],
+    render(container, file) {
+      // container에 WebGL 캔버스나 UI 마운트
+      // file: { name, path, bytes }
+      return () => {
+        // 뷰어 탭이 닫힐 때 리소스 정리
+      };
+    }
+  });
+  ```
+
+---
+
+### 4) 작업영역 및 파일 API (`context.workspace`)
+
+- `getCurrentFile()`: 현재 편집 중인 파일 정보 `{ name, path, location }` 또는 `null` 반환
+- `getCurrentFolder()`: 현재 열려 있는 프로젝트/모드 루트 폴더 경로 반환
+- `openFile(pathOrName)`: 지정된 경로의 파일을 에디터에서 열기
+- `saveCurrentFile()`: 현재 열려 있는 파일을 디스크에 즉시 저장
+- `readTextFile(path)`: 대상 텍스트 파일 내용을 읽어 반환 (`Promise<string>`)
+- `readBinaryFile(path)`: 대상 바이너리 파일 바이트 배열을 읽어 반환 (`Promise<Uint8Array>`)
+
+---
+
+### 5) 시스템 프로세스 실행 API (`context.system` - 데스크톱 환경)
+
+외부 파이썬 스크립트, CLI 변환 도구 등을 비동기 프로세스로 실행하고 표준 출력을 수집합니다:
+
+```typescript
+const result = await context.system.exec('python', ['extract.py', '--all'], cwd);
+if (result.exitCode === 0) {
+  console.log('실행 성공:', result.stdout);
+} else {
+  console.error('실행 에러:', result.stderr);
+}
+```
+
+---
+
+### 6) 플러그인 독립 영속 스토리지 (`context.storage`)
+
+플러그인별 고유 네임스페이스로 브라우저 로컬 스토리지에 데이터를 안전하게 저장합니다:
+
+```typescript
+// 값 조회 (기본값 지원)
+const lastScript = context.storage.get('last_script', 'print("Hello 3DMigoto")');
+
+// 값 저장
+context.storage.set('last_script', currentCode);
+```
+
+---
+
+### 7) 네트워크 통신 API (`context.fetch`)
+
+외부 REST API, 모드 리소스 저장소, AI 엔드포인트와 통신할 때 표준 `fetch` 인터페이스를 지원합니다.
+
+---
+
+## 6. 종합 작성 예제: 사이드바 유틸리티 도구
+
+아래 예제는 고수준 UI 빌더를 사용하여 사이드바 패널을 등록하고, 에디터 선택 텍스트를 처리하여 결과를 삽입하는 완전한 플러그인 구현입니다:
+
+```typescript
+import { definePlugin } from './api';
+
+export default definePlugin({
+  activate(context) {
+    context.ui.registerSidebarView({
+      id: 'quick-replacer',
+      title: '빠른 변환기',
+      icon: 'REP',
+      render(container) {
+        // 1. 헤더 생성
+        const header = context.ui.createPanelHeader('텍스트 치환 도구');
+
+        // 2. 검색어 및 치환어 입력 필드
+        const findInput = context.ui.createInput({
+          label: '찾을 단어',
+          placeholder: '예: TextureOverride',
+        });
+
+        const replaceInput = context.ui.createInput({
+          label: '바꿀 단어',
+          placeholder: '예: CustomOverride',
+        });
+
+        // 3. 로그 콘솔 뷰어
+        const consoleView = context.ui.createConsole({
+          title: '치환 로그',
+          placeholder: '변환 버튼을 누르면 작업 로그가 출력됩니다.',
+        });
+
+        // 4. 실행 버튼
+        const executeBtn = context.ui.createButton({
+          text: '선택 영역 치환 실행',
+          variant: 'primary',
+          onClick: () => {
+            const findText = findInput.getValue();
+            const replaceText = replaceInput.getValue();
+
+            if (!findText) {
+              context.ui.showToast('찾을 단어를 입력해주세요.', 'warn');
+              return;
+            }
+
+            const selected = context.editor.getSelectedText();
+            if (!selected) {
+              context.ui.showToast('에디터에서 치환할 영역을 먼저 선택하세요.', 'warn');
+              return;
+            }
+
+            const updated = selected.replaceAll(findText, replaceText);
+            context.editor.replaceSelection(updated);
+
+            consoleView.append(`[치환 완료] "${findText}" -> "${replaceText}"\n`);
+            context.ui.showToast('치환이 완료되었습니다.', 'info');
+          },
+        });
+
+        const btnRow = context.ui.createButtonRow([executeBtn]);
+
+        // 5. 컨테이너에 요소 조립
+        container.append(header, findInput.row, replaceInput.row, btnRow, consoleView.container);
+      },
+    });
+  },
+
+  deactivate() {
+    console.log('[quick-replacer] 플러그인이 비활성화되었습니다.');
+  },
+});
+```
+
+---
+
+## 7. 플러그인 설치 및 테스트 방법
+
+### 1) 데스크톱 환경 직접 복사
+1. 액티비티 바 하단 **[플러그인]** 탭(`Ctrl+Shift+P`)으로 이동합니다.
+2. 상단 액션 바의 **[플러그인 폴더 열기]** 버튼을 클릭합니다.
+3. 열린 폴더(`%APPDATA%\MigotoStudio\plugins\`) 아래에 플러그인 폴더를 생성하고 `plugin.json`과 `main.js`를 배치합니다.
+4. Migoto Studio를 새로고침하거나 플러그인 관리에서 새로 생성된 플러그인을 활성화합니다.
+
+### 2) `.zip` 패키지로 설치
+1. `plugin.json`과 `main.js`가 루트에 위치하도록 `.zip` 파일로 압축합니다.
+2. 플러그인 관리 상단의 **[플러그인 설치]** 버튼을 눌러 해당 `.zip` 파일을 선택하면 자동으로 압축이 풀려 설치 및 활성화됩니다.

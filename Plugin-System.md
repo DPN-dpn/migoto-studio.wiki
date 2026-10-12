@@ -39,6 +39,7 @@ Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 �
 my-mod-plugin/
 ├── plugin.json       # 플러그인 메타데이터 매니페스트 (필수)
 ├── main.js           # 플러그인 실행 진입점 (필수, TypeScript의 경우 빌드된 index.js)
+├── icon.svg          # 플러그인 전용 아이콘 벡터 파일 (권장, 완전히 자체 포함된 독립 모듈)
 └── README.md         # 플러그인 설명 및 안내 문서 (권장)
 ```
 
@@ -50,7 +51,7 @@ my-mod-plugin/
   "version": "1.0.0",
   "description": "3DMigoto 모드 개발을 지원하는 커스텀 플러그인입니다.",
   "author": "ModderName",
-  "icon": "sparkles",
+  "icon": "icon.svg",
   "category": "tools",
   "location": "좌측 사이드바 탭",
   "main": "main.js"
@@ -62,11 +63,10 @@ my-mod-plugin/
 - `version`: 시맨틱 버전 (예: `1.0.0`)
 - `description`: 플러그인 설명
 - `author`: 제작자 이름
-- `icon`: 액티비티 바 및 플러그인 목록에 표시될 아이콘. 아래 형태를 모두 완벽히 지원합니다:
-  - **SVG 프리셋 키워드**: `sparkles` (AI), `image` (텍스처), `python` (파이썬), `file-check` (검사), `gamepad` (게임), `zap` (번개), `terminal` (터미널), `code` (코드), `tool` (도구), `puzzle` (퍼즐)
+- `icon`: 액티비티 바 및 플러그인 목록에 표시될 아이콘. 외부 의존 없이 플러그인 폴더 하나로 완결되도록 아래 형태를 지원합니다:
+  - **자체 아이콘 파일 (권장)**: `icon.svg` (플러그인 폴더 내 `icon.svg` 벡터 파일이 자동으로 인식 및 로드됨)
   - **직접 입력한 SVG 마크업**: `<svg viewBox="0 0 24 24" ...>...</svg>`
-  - **이모지 문자열**: 이모지 아이콘
-  - **텍스트 약어**: 영문 약어 텍스트
+  - **이모지 및 텍스트 약어**: 이모지 문자열 또는 2~3글자 영문 텍스트
 - `category`: `tools` | `assets` | `ai` | `general`
 - `main`: 진입점 스크립트 파일명 (기본값: `main.js` 또는 `plugin.js`)
 

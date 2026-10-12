@@ -25,7 +25,7 @@ Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 �
 | :--- | :--- | :--- | :--- |
 | **Python Runner** | `src/plugins/builtin/python-runner/` | 파이썬 자동화 스크립트 실행 및 결과를 에디터에 삽입 | `context.ui` (Select, CodeEditor, Console), `context.system.exec` |
 | **DDS / 텍스처 뷰어** | `src/plugins/builtin/asset-viewer/` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 | `context.editor.registerCustomViewer` |
-| **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 에러 수정 제안, 토글 구문 생성 AI 도구 | `context.ui.createChatMessage`, `createDetails`, `context.fetch` |
+| **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 스마트 섹션 교체, 에러 수정 제안, 토글 구문 생성 AI 도구 | `context.ini`, `context.ui`, `context.storage`, `context.fetch` |
 | **커스텀 린트** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일의 실재성 검사 및 XXMI 네임스페이스 변수/함수 유효성 실시간 검사 | `context.linter.registerRule`, `context.linter.registerAllowedVariable` |
 | **ZZMI 지원** | `src/plugins/builtin/zzmi-support/` | 젠레스 존 제로 모드 전용 문법 검증 및 슬롯픽스 템플릿 지원 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate` |
 
@@ -261,7 +261,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
 
 - `getText()`: 현재 열려 있는 에디터 문서의 전체 문자열을 가져옵니다.
 - `getSelectedText()`: 현재 사용자가 드래그하여 선택한 텍스트를 가져옵니다.
-- `setText(text)`: 에디터의 전체 내용을 새로운 텍스트로 치환합니다 (포매터/클리너 도구에 유용).
+- `setText(text)`: 에디터의 전체 내용을 새로운 텍스트로 치환합니다 (Monaco 에디터의 편집 트랜잭션을 적용하여 사용자의 실행 취소/다시 실행(`Ctrl+Z` / `Ctrl+Y`) 기록을 온전히 보존합니다).
 - `getLine(lineNumber)`: 특정 줄 번호(1-indexed)의 텍스트 내용을 반환합니다.
 - `getLineCount()`: 현재 문서의 전체 줄 수를 반환합니다.
 - `insertText(text)`: 에디터의 현재 커서 위치에 텍스트를 삽입합니다.
@@ -424,6 +424,93 @@ context.templates.registerTemplate({
     'run = CommandList\\ZZMI\\SetTextures',
   ].join('\n') + '\n',
 });
+```
+
+---
+
+### 10) INI 구조 파싱 및 스마트 병합 API (`context.ini`)
+
+3DMigoto 및 XXMI 모드 파일의 INI 구조(섹션, 키-값, 변수, 조건문, 주석)를 손쉽게 분석하고, AI나 외부 도구가 생성한 코드 조각을 기존 파일의 배치와 주석을 깨뜨리지 않고 안전하게 제자리(in-place) 교체하거나 병합할 수 있는 고수준 분석 API입니다.
+
+#### (1) `context.ini.parse(text?: string): IniDocument`
+- **매개변수**: `text?: string` (생략 시 현재 에디터에 열려 있는 활성 문서의 텍스트가 자동으로 전달됩니다)
+- **반환값**: `IniDocument` 객체
+  - `preamble: string`: 첫 번째 `[Section]`이 시작되기 전 문서 최상단의 주석 및 전역 선언부
+  - `sections: IniSection[]`: 문서 내에 선언된 모든 섹션 객체 배열
+    - `name: string`: 섹션 헤더 이름 (대괄호 제외, 예: `TextureOverrideCharacter`)
+    - `startLine: number`, `endLine: number`: 1-based 시작 줄 번호 및 종료 줄 번호
+    - `raw: string`: 헤더를 포함한 섹션 본문 전체 원문 문자열
+    - `properties: Record<string, string>`: 파싱된 `key = value` 사전
+    - `variables: Record<string, string>`: 섹션 내부에 선언되거나 사용된 `$var = value` 변수 사전
+    - `comments: string[]`: 섹션 내부 주석 라인 목록
+  - `properties: Record<string, string>`: 문서 전체에서 추출된 키-값 집계
+  - `variables: Record<string, string>`: 문서 전체에서 선언된 `$변수 = 값` 집계
+  - `comments: string[]`: 문서 전체의 주석 라인 목록
+  - `getSection(name: string): IniSection | undefined`: 대소문자를 구분하지 않고 특정 이름의 섹션을 검색
+  - `hasSection(name: string): boolean`: 특정 이름의 섹션이 존재하는지 확인
+  - `getSectionsByGroup(group: string): IniSection[]`: 특정 분류 그룹에 속하는 섹션 배열 반환
+
+#### (2) `context.ini.classifySection(name: string): string`
+- **매개변수**: `name: string` (섹션 헤더 이름)
+- **반환값**: 3DMigoto/XXMI 엔진 규격에 따라 판정된 섹션 분류명 문자열
+  - `'텍스처 오버라이드'`: `[TextureOverride...]`
+  - `'키 (단축키)'`: `[Key...]`
+  - `'셰이더 오버라이드'`: `[ShaderOverride...]`
+  - `'상수 (전역)'`: `[Constants...]`
+  - `'커맨드 리스트'`: `[CommandList...]`
+  - `'리소스'`: `[Resource...]`
+  - `'커스텀 셰이더'`: `[CustomShader...]`
+  - `'설정'`: `[Present]`, `[Rendering]`, `[Logging]` 등 엔진 전역 설정 섹션
+  - `'기타'`: 위 규칙에 해당하지 않는 사용자 정의 섹션
+
+#### (3) `context.ini.merge(targetText: string, sourceText: string, options?): IniMergeResult`
+- **매개변수**:
+  - `targetText: string`: 대상 원본 INI 파일 내용 (기존 에디터 내용 등)
+  - `sourceText: string`: 새로 병합할 INI 코드 스니펫 (AI 응답 코드, 템플릿 코드 등)
+  - `options?: { replaceInPlace?: boolean; preserveComments?: boolean; appendNewSections?: boolean }`
+    - `replaceInPlace` (기본값: `true`): 기존에 존재하는 섹션의 위치(줄 번호 순서)를 그대로 유지하면서 내용만 교체
+    - `preserveComments` (기본값: `true`): 대상 문서의 원본 주석 및 헤더 프리앰블 보존
+    - `appendNewSections` (기본값: `true`): 대상 문서에 없던 신규 섹션은 파일 맨 끝에 추가
+- **반환값**: `IniMergeResult`
+  - `mergedText: string`: 병합이 완료된 최종 텍스트
+  - `hasChanges: boolean`: 실제 내용 변경이 일어났는지 여부
+  - `replacedSections: string[]`: 기존 위치에서 교체된 섹션 이름 목록
+  - `addedSections: string[]`: 파일 끝에 새로 추가된 섹션 이름 목록
+  - `untouchedSections: string[]`: 변경 없이 원본 그대로 유지된 섹션 이름 목록
+
+#### (4) `context.ini.formatSection(name: string, properties: Record<string, string>, options?): string`
+- **매개변수**:
+  - `name: string`: 섹션 헤더 이름
+  - `properties: Record<string, string>`: 섹션에 기록할 키-값 목록
+  - `options?: { variables?: Record<string, string>; comments?: string[]; indent?: string }`
+- **반환값**: 표준 규격으로 포맷팅된 INI 섹션 텍스트 문자열
+
+#### 활용 예제 (스마트 섹션 분석 및 병합)
+```typescript
+// 1. 현재 열린 문서 파싱
+const doc = context.ini.parse();
+console.log('총 섹션 수:', doc.sections.length);
+
+// 2. 텍스처 오버라이드 섹션만 필터링
+const textureSections = doc.getSectionsByGroup('텍스처 오버라이드');
+for (const sec of textureSections) {
+  console.log(`발견된 텍스처 섹션: [${sec.name}] (라인: ${sec.startLine}~${sec.endLine})`);
+}
+
+// 3. AI나 스크립트가 생성한 스니펫을 현재 파일에 스마트 병합
+const currentCode = context.editor.getText();
+const newSnippet = `
+[TextureOverrideCharacterDiffuse]
+hash = a1b2c3d4
+this = ResourceCharacterDiffuse
+`;
+
+const result = context.ini.merge(currentCode, newSnippet);
+if (result.hasChanges) {
+  // 에디터에 반영 (Ctrl+Z 실행 취소 히스토리가 온전히 유지됨)
+  context.editor.setText(result.mergedText);
+  context.ui.showToast(`섹션이 성공적으로 교체/추가되었습니다. (교체: ${result.replacedSections.length}개, 신규: ${result.addedSections.length}개)`, 'info');
+}
 ```
 
 ---

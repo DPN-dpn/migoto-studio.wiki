@@ -337,6 +337,66 @@ context.storage.set('last_script', currentCode);
 
 ---
 
+### 8) 린터 및 문법 검사 확장 API (`context.linter`)
+
+플러그인에서 커스텀 진단/린트 규칙을 추가하거나, 특정 프레임워크 전용 문법을 허용 목록에 등록합니다:
+
+- **`registerRule(rule)`**: 커스텀 린트 규칙을 등록합니다:
+  ```typescript
+  context.linter.registerRule({
+    id: 'verify-files',
+    name: '모드 파일 실재성 검사',
+    check: async (ctx) => {
+      // ctx: { model, file, folder, fileExists(relPath): Promise<boolean> }
+      const diags = [];
+      // 검증 로직 수행...
+      if (missing) {
+        diags.push({
+          severity: 'warning', // 'error' | 'warning' | 'info'
+          message: '참조된 리소스 파일을 찾을 수 없습니다.',
+          startLineNumber: 10,
+          startColumn: 1,
+          endLineNumber: 10,
+          endColumn: 20,
+        });
+      }
+      return diags;
+    }
+  });
+  ```
+- **`registerAllowedResource(pattern)`**:
+  - ZZMI나 특수 인젝터의 내장 커맨드리스트(예: `CommandList\ZZMI\SetTextures`)처럼 로컬 ini에 정의되지 않아도 정상으로 취급해야 하는 리소스 패턴을 등록합니다:
+  ```typescript
+  context.linter.registerAllowedResource(/^commandlist\\zzmi\\/i);
+  context.linter.registerAllowedResource('CommandList\\ZZMI\\SetTextures');
+  ```
+
+---
+
+### 9) 코드 템플릿 및 스니펫 등록 API (`context.templates`)
+
+템플릿 패널 및 에디터 코드 자동완성에 플러그인 전용 코드 조각을 동적으로 등록합니다:
+
+```typescript
+context.templates.registerTemplate({
+  id: 'zzmi_slot_fix',
+  group: 'ZZMI (젠레스 존 제로)',
+  label: 'ZZMI 텍스처 슬롯픽스 (SlotFix)',
+  description: 'ZZMI 텍스처 슬롯 매핑 및 WEngineFX 이펙트 구문',
+  body: [
+    '; ZZMI SlotFix (Texture Slot Mapping)',
+    'Resource\\ZZMI\\Diffuse = ref Resource${1:Diffuse}',
+    'Resource\\ZZMI\\NormalMap = ref Resource${2:NormalMap}',
+    'Resource\\ZZMI\\LightMap = ref Resource${3:LightMap}',
+    'Resource\\ZZMI\\MaterialMap = ref Resource${4:MaterialMap}',
+    'Resource\\ZZMI\\WEngineFX = ref Resource${5:WEngineFX}',
+    'run = CommandList\\ZZMI\\SetTextures',
+  ].join('\n') + '\n',
+});
+```
+
+---
+
 ## 6. 종합 작성 예제: 사이드바 유틸리티 도구
 
 아래 예제는 고수준 UI 빌더를 사용하여 사이드바 패널을 등록하고, 에디터 선택 텍스트를 처리하여 결과를 삽입하는 완전한 플러그인 구현입니다:

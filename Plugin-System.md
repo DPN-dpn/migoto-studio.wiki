@@ -183,7 +183,35 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `content: string`: 메시지 본문 (마크다운 코드 블록 ` ``` ` 지원)
   - `onInsertCode?: (code: string) => void`: 코드 블록 내 '에디터에 삽입' 버튼 클릭 시 콜백
   - `onCopyCode?: (code: string) => void`: 코드 블록 내 '복사' 버튼 클릭 시 콜백
+#### `context.ui.createBadge(options)`
+- **매개변수**:
+  - `text: string`: 배지 텍스트
+  - `variant?: 'info' | 'success' | 'warn' | 'error' | 'neutral'`: 배지 색상 스타일 (기본 `neutral`)
 - **반환값**: `HTMLElement`
+
+#### `context.ui.createProgressBar(options?)`
+- **매개변수**:
+  - `value?: number`: 현재 진행값 (기본 0)
+  - `max?: number`: 최대값 (기본 100)
+  - `label?: string`: 진행률 바 상단 라벨
+- **반환값**:
+  - `container`: 전체 컨테이너 요소
+  - `setProgress(val: number, max?: number)`: 진행률 수치 변경 및 애니메이션 갱신
+  - `setLabel(text: string)`: 라벨 텍스트 변경
+
+#### `context.ui.createDivider()`
+- **반환값**: `HTMLElement`
+- 섹션과 컨트롤 사이를 깔끔하게 분리하는 구분선 요소를 생성합니다.
+
+#### `context.ui.createTable(options)`
+- **매개변수**:
+  - `headers: string[]`: 테이블 컬럼 헤더 목록
+  - `rows?: Array<Array<string | HTMLElement>>`: 초기 행 데이터 배열
+- **반환값**:
+  - `container`: 전체 테이블 스크롤 컨테이너
+  - `setRows(rows)`: 전체 테이블 데이터 치환
+  - `addRow(row)`: 단일 행 추가
+  - `clear()`: 모든 행 제거
 
 ---
 
@@ -223,14 +251,20 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
 
 ---
 
-### 3) 에디터 제어 API (`context.editor`)
+### 3) 에디터 제어 및 실시간 반응 API (`context.editor`)
 
 - `getText()`: 현재 열려 있는 에디터 문서의 전체 문자열을 가져옵니다.
 - `getSelectedText()`: 현재 사용자가 드래그하여 선택한 텍스트를 가져옵니다.
+- `setText(text)`: 에디터의 전체 내용을 새로운 텍스트로 치환합니다 (포매터/클리너 도구에 유용).
+- `getLine(lineNumber)`: 특정 줄 번호(1-indexed)의 텍스트 내용을 반환합니다.
+- `getLineCount()`: 현재 문서의 전체 줄 수를 반환합니다.
 - `insertText(text)`: 에디터의 현재 커서 위치에 텍스트를 삽입합니다.
 - `replaceSelection(text)`: 현재 선택 영역을 새 텍스트로 치환합니다.
 - `getCursor()`: 현재 커서의 위치 `{ lineNumber, column }`를 반환합니다.
-- `setCursor(line, col)`: 커서 위치를 지정된 좌표로 이동합니다.
+- `setCursor(line, col)`: 커서 위치를 지정된 좌표로 이동하고 화면 중앙으로 스크롤합니다.
+- `onDidChangeText(listener)`: 사용자가 에디터 내용을 수정할 때마다 실시간으로 호출되는 이벤트 리스너를 등록합니다 (플러그인 비활성화 시 자동 해제).
+- `onDidChangeCursor(listener)`: 커서 위치가 변경될 때마다 호출되는 리스너를 등록합니다.
+- `registerContextMenuAction(options)`: Monaco 에디터 내 마우스 우클릭 컨텍스트 메뉴에 플러그인 전용 메뉴를 등록합니다 (`{ id, label, onClick }`).
 - **`registerCustomViewer(options)`**:
   - 특정 파일 확장자를 열었을 때 일반 텍스트 대신 커스텀 인터랙티브 뷰어 탭으로 렌더링하도록 등록합니다:
   ```typescript
@@ -250,14 +284,21 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
 
 ---
 
-### 4) 작업영역 및 파일 API (`context.workspace`)
+### 4) 작업영역 및 파일 입출력 API (`context.workspace`)
 
 - `getCurrentFile()`: 현재 편집 중인 파일 정보 `{ name, path, location }` 또는 `null` 반환
 - `getCurrentFolder()`: 현재 열려 있는 프로젝트/모드 루트 폴더 경로 반환
 - `openFile(pathOrName)`: 지정된 경로의 파일을 에디터에서 열기
 - `saveCurrentFile()`: 현재 열려 있는 파일을 디스크에 즉시 저장
 - `readTextFile(path)`: 대상 텍스트 파일 내용을 읽어 반환 (`Promise<string>`)
+- `writeTextFile(path, text)`: 대상 경로에 텍스트 파일 내용을 저장하거나 새로 생성 (`Promise<void>`)
 - `readBinaryFile(path)`: 대상 바이너리 파일 바이트 배열을 읽어 반환 (`Promise<Uint8Array>`)
+- `writeBinaryFile(path, bytes)`: 바이너리 파일(이미지, 3D 버퍼 등)을 저장하거나 새로 생성 (`Promise<void>`)
+- `readDirectory(dirPath?)`: 특정 폴더 또는 작업영역 전체의 디렉터리 항목 목록(`DirEntry[]`)을 트리로 읽어옵니다.
+- `pickFile(options?)`: 사용자가 시스템 파일 대화창에서 파일을 선택할 수 있도록 트리거합니다 (`Promise<string | null>`).
+- `showInFolder(path)`: 운영체제 파일 탐색기에서 해당 파일의 위치를 강조 표시하여 엽니다.
+- `onDidChangeActiveFile(listener)`: 사용자가 다른 탭이나 파일로 전환할 때 실시간으로 통보받는 이벤트 리스너를 등록합니다.
+
 
 ---
 

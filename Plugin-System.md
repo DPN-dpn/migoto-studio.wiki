@@ -25,9 +25,9 @@ Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 �
 | :--- | :--- | :--- | :--- |
 | **Python Runner** | `src/plugins/builtin/python-runner/` | 파이썬 자동화 스크립트 실행 및 결과를 에디터에 삽입 | `context.ui` (Select, CodeEditor, Console), `context.system.exec` |
 | **DDS / 텍스처 뷰어** | `src/plugins/builtin/asset-viewer/` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 | `context.editor.registerCustomViewer` |
-| **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 스마트 섹션 교체, 에러 수정 제안, 토글 구문 생성 AI 도구 | `context.ini`, `context.ui`, `context.storage`, `context.fetch` |
-| **커스텀 린트** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일의 실재성 검사 및 XXMI 네임스페이스 변수/함수 유효성 실시간 검사 | `context.linter.registerRule`, `context.linter.registerAllowedVariable` |
-| **ZZMI 지원** | `src/plugins/builtin/zzmi-support/` | 젠레스 존 제로 모드 전용 문법 검증 및 슬롯픽스 템플릿 지원 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate` |
+| **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 스마트 섹션 교체, 에러 수정 제안, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui`, `context.storage`, `context.fetch` |
+| **커스텀 린트** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일 실재성 검사 및 XXMI 네임스페이스 실시간 검사 | `context.linter.registerRule`, `context.linter.registerAllowedVariable` |
+| **ZZMI 지원** | `src/plugins/builtin/zzmi-support/` | 젠레스 존 제로 모드 전용 문법 검증 및 슬롯픽스 템플릿 지원 (토글 시 실시간 린트 동기화) | `context.linter.registerAllowedResource`, `context.templates.registerTemplate` |
 
 ---
 
@@ -355,6 +355,8 @@ context.storage.set('last_script', currentCode);
     - `fileExists(relPath)`: 모드 폴더 내 파일 존재 여부 비동기 확인 (`Promise<boolean>`)
     - `readTextFile(path)`: 모드 폴더 내 다른 INI/텍스트 파일 내용 비동기 읽기 (`Promise<string>`)
     - `getAllFiles()`: 모드 폴더 내 전체 상대 경로 목록 반환 (`string[]`)
+    - `isAllowedResource(name)`: 다른 플러그인에 의해 등록된 허용 리소스 여부 동적 확인 (`(name: string) => boolean`)
+    - `isAllowedVariable(name)`: 다른 플러그인에 의해 등록된 허용 변수 여부 동적 확인 (`(name: string) => boolean`)
   ```typescript
   context.linter.registerRule({
     id: 'verify-files',
@@ -603,3 +605,7 @@ export default definePlugin({
 ### 2) `.zip` 패키지로 설치
 1. `plugin.json`과 `main.js`가 루트에 위치하도록 `.zip` 파일로 압축합니다.
 2. 플러그인 관리 상단의 **[플러그인 설치]** 버튼을 눌러 해당 `.zip` 파일을 선택하면 자동으로 압축이 풀려 설치 및 활성화됩니다.
+
+### 3) 플러그인 관리 및 실시간 린트 동기화
+- **간결한 카드 인터페이스**: 플러그인 탭(`Ctrl+Shift+P`)에서는 각 플러그인의 활성화 스위치, 아이콘, 이름, 설명, 설정 버튼을 직관적으로 제공합니다.
+- **실시간 린트 동기화**: 플러그인을 활성화하거나 비활성화하면, 이미 열려 있는 모든 에디터 탭의 문법 진단 및 린트 결과가 지연 없이 즉시 실시간으로 갱신됩니다.

@@ -120,6 +120,59 @@ export default {
 };
 ```
 
+### 3) 다중 파일 모듈 분할 환경 (Multi-File ESM - 번들러 불필요)
+플러그인 규모가 커질 경우, Vite나 esbuild 같은 외부 번들러 없이 순수 JS/ESM 규격으로 기능별 모듈을 분리하여 작성할 수 있습니다. 에디터 내부의 **가상 모듈 링커(Virtual Module Linker)** 가 상대 경로를 런타임에 자동으로 해석하고 연결합니다.
+
+```javascript
+// constants.js
+export const DEFAULT_KEY = 'VK_F4';
+export const DEFAULT_TYPE = 'cycle';
+```
+
+```javascript
+// ui.js
+import { DEFAULT_KEY, DEFAULT_TYPE } from './constants.js';
+import config from './config.json';
+import './style.css'; // 플러그인 로드 시 자동 스타일 주입
+
+export function openWizardTab(context) {
+  context.ui.openFormTab({
+    id: 'my-wizard-tab',
+    title: '모드 설정 마법사',
+    icon: '🧩',
+    config: {
+      title: '토글 키 설정',
+      fields: [
+        { id: 'section', label: '섹션명', type: 'text', default: 'KeyToggleOutfit', required: true },
+        { id: 'key', label: '단축키', type: 'key', default: DEFAULT_KEY, required: true },
+        { id: 'type', label: '모드', type: 'select', default: DEFAULT_TYPE, options: ['cycle', 'hold'] },
+      ],
+      onSubmit: (values) => {
+        context.ini.upsertSection(values.section, { key: values.key, type: values.type });
+        context.ui.showToast(`[${values.section}] 섹션이 저장되었습니다!`, 'info');
+      },
+    },
+  });
+}
+```
+
+```javascript
+// index.js
+import { openWizardTab } from './ui.js';
+
+export default {
+  activate(context) {
+    context.ui.registerMenuItem({
+      label: '마법사 열기',
+      shortcut: 'Ctrl+Shift+Z',
+      action: () => openWizardTab(context),
+    });
+    context.ui.showToast(`${context.manifest.name} 활성화됨`, 'info');
+  },
+  deactivate() {}
+};
+```
+
 ---
 
 ## 5. 플러그인 공식 API 상세 레퍼런스 (`context`)
@@ -991,12 +1044,12 @@ function openToggleWizard(context) {
 ### 1) 데스크톱 환경 직접 복사
 1. 액티비티 바 하단 **[플러그인]** 탭(`Ctrl+Shift+P`)으로 이동합니다.
 2. 상단 액션 바의 **[플러그인 폴더 열기]** 버튼을 클릭합니다.
-3. 열린 폴더(`%APPDATA%\MigotoStudio\plugins\`) 아래에 플러그인 폴더를 생성하고 `plugin.json`과 `main.js`를 배치합니다.
+3. 열린 폴더(`%APPDATA%\MigotoStudio\plugins\`) 아래에 플러그인 폴더(예: `my-plugin/`)를 생성하고 `plugin.json`과 `index.js`(다중 파일 플러그인인 경우 분할된 모든 모듈 파일들)를 배치합니다.
 4. Migoto Studio를 새로고침하거나 플러그인 관리에서 새로 생성된 플러그인을 활성화합니다.
 
 ### 2) `.zip` 패키지로 설치
-1. `plugin.json`과 `main.js`가 루트에 위치하도록 `.zip` 파일로 압축합니다.
-2. 플러그인 관리 상단의 **[플러그인 설치]** 버튼을 눌러 해당 `.zip` 파일을 선택하면 자동으로 압축이 풀려 설치 및 활성화됩니다.
+1. `plugin.json`과 `index.js`(다중 파일 플러그인인 경우 분할된 모든 모듈 파일들)가 루트에 위치하도록 `.zip` 파일로 압축합니다.
+2. 플러그인 관리 상단의 **[플러그인 설치]** 버튼을 눌러 해당 `.zip` 파일을 선택하면 자동으로 압축이 풀려 설치 및 활성화됩니다. (데스크톱 및 웹 브라우저 환경 모두 지원)
 
 ---
 

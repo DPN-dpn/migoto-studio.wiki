@@ -205,9 +205,47 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `setProgress(val: number, max?: number)`: 진행률 수치 변경 및 애니메이션 갱신
   - `setLabel(text: string)`: 라벨 텍스트 변경
 
-#### `context.ui.createDivider()`
+#### `context.ui.createSplitView(options)`
+- **매개변수**:
+  - `direction?: 'horizontal' | 'vertical'`: 분할 방향 (기본값: `'horizontal'`. 좌우 분할 또는 상하 분할)
+  - `first?: HTMLElement`, `second?: HTMLElement`: 좌/우 또는 상/하 패널에 배치할 기본 요소
+  - `initialSize?: number | string`: 첫 번째 패널의 초기 크기 (예: `260`, `'260px'`, `'40%'`)
+  - `minFirstSize?: number`, `minSecondSize?: number`: 각 패널의 최소 크기 (px, 기본값: `50`)
+  - `resizable?: boolean`: 마우스 드래그를 통한 크기 조절 허용 여부 (기본값: `true`)
+  - `storageKey?: string`: 사용자가 조절한 크기를 `localStorage`에 자동 영구 보존할 고유 키
+  - `onResize?: (firstSize: number, secondSize: number) => void`: 크기 변경 콜백
+- **반환값**: `{ container, firstPane, secondPane, splitter, setSize(size), getSize(), reset(), dispose() }`
+- **특징**: 마우스 드래그를 통한 실시간 패널 크기 조절, 스플리터 더블 클릭 시 초기 크기 복원, 커스텀 테마 리사이저 바를 완벽 지원합니다.
+
+#### `context.ui.createRow(options)`
+- **매개변수**: `{ children?, gap?: number | string, align?: 'start'|'center'|'end'|'stretch', justify?: 'start'|'center'|'end'|'space-between', wrap?: boolean, className?, style? }`
 - **반환값**: `HTMLElement`
-- 섹션과 컨트롤 사이를 깔끔하게 분리하는 구분선 요소를 생성합니다.
+- 가로 방향 Flexbox 레이아웃 컨테이너를 생성합니다.
+
+#### `context.ui.createColumn(options)`
+- **매개변수**: `{ children?, gap?: number | string, align?: 'start'|'center'|'end'|'stretch', justify?: 'start'|'center'|'end'|'space-between', className?, style? }`
+- **반환값**: `HTMLElement`
+- 세로 방향 Flexbox 레이아웃 컨테이너를 생성합니다.
+
+#### `context.ui.createGrid(options)`
+- **매개변수**: `{ columns?: number | string, gap?: number | string, children?, className?, style? }`
+- **반환값**: `HTMLElement`
+- 2단 또는 다단 Grid 레이아웃 컨테이너를 생성합니다.
+
+#### `context.ui.createDivider(options?)`
+- **매개변수**: `{ vertical?: boolean, margin?: number | string, className? }`
+- **반환값**: `HTMLElement`
+- 수평 또는 수직 구분선 요소를 생성합니다.
+
+#### `context.ui.createScrollContainer(options)`
+- **매개변수**:
+  - `content?: HTMLElement | HTMLElement[]`: 초기 스크롤 내용물
+  - `direction?: 'vertical' | 'horizontal' | 'both'`: 스크롤 방향 (기본값: `'vertical'`)
+  - `maxHeight?: number | string`: 최대 높이 제한
+  - `height?: number | string`: 컨테이너 높이
+  - `autoScroll?: boolean`: `append` 시 자동으로 스크롤 하단 이동 여부
+- **반환값**: `{ container, content, append(...items), clear(), scrollToTop(smooth?), scrollToBottom(smooth?), getScrollTop(), setScrollTop(val) }`
+- **특징**: 미고토 스튜디오의 일관된 다크/라이트 테마 스크롤바와 부드러운 스크롤 제어를 제공합니다.
 
 #### `context.ui.createTable(options)`
 - **매개변수**:

@@ -219,6 +219,50 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `addRow(row)`: 단일 행 추가
   - `clear()`: 모든 행 제거
 
+#### `context.ui.createKeyInput(options)`
+- **매개변수**:
+  - `label?: string`: 입력창 라벨
+  - `value?: string`: 초기 키 바인딩 문자열 (예: `'no_modifiers alt VK_F4'`)
+  - `placeholder?: string`: 플레이스홀더 (기본값: `'예: no_modifiers VK_F4'`)
+  - `description?: string`: 하단 도움말 설명 문구
+  - `onChange?: (key: string) => void`: 키 값 변경 콜백
+- **반환값**: `{ row, input, getValue(): string, setValue(val: string): void }`
+- **특징**: 직접 텍스트 입력 외에도 내장된 **[⌨️ 감지]** 버튼을 통해 사용자가 키보드를 누르면 수식키(`Ctrl`, `Alt`, `Shift`)와 3DMigoto 가상 키(`VK_*`)를 실시간으로 자동 캡처하여 완성해 줍니다.
+
+#### `context.ui.createCard(options)`
+- **매개변수**:
+  - `title?: string`: 카드 제목
+  - `subtitle?: string`: 카드 부제목/설명
+  - `badge?: string`: 우측 상단 배지 텍스트
+  - `content?: HTMLElement | HTMLElement[]`: 카드 본문 요소들
+  - `actions?: HTMLElement[]`: 카드 우측 상단 또는 하단에 배치할 액션 버튼들
+- **반환값**: `HTMLElement`
+- 플러그인 전용 탭이나 사이드바에서 시각적 그룹화를 제공하는 스타일 카드를 생성합니다.
+
+#### `context.ui.createForm(config)`
+- **매개변수**: `FormConfig`
+  - `title?: string`: 폼 제목
+  - `description?: string`: 폼 상단 안내 문구
+  - `fields: FormFieldDef[]`: 입력 필드 정의 목록
+    - `id: string`: 필드 고유 키
+    - `type: 'text' | 'number' | 'select' | 'checkbox' | 'key' | 'textarea' | 'color'`: 필드 유형
+    - `label: string`: 필드 라벨
+    - `default?: any`: 기본값
+    - `placeholder?: string`: 안내 문구
+    - `description?: string`: 필드 부가 설명
+    - `options?: Array<string | { value: string, label: string }>`: `select` 유형 전용 목록
+    - `min?: number`, `max?: number`, `step?: number`: `number` 유형 범위
+    - `required?: boolean`: 필수 입력 여부
+  - `submitLabel?: string`: 제출 버튼 문구 (기본값: `'적용'`)
+  - `showReset?: boolean`: 초기화 버튼 표시 여부
+  - `onSubmit?: (values: Record<string, any>) => void | Promise<void>`: 적용 버튼 클릭 콜백
+- **반환값**: `FormInstance`
+  - `container: HTMLElement`: 폼 렌더링 컨테이너
+  - `getValues(): Record<string, any>`: 전체 필드 현재값 추출
+  - `setValues(values: Partial<Record<string, any>>)`: 값 프로그래밍 방식 설정
+  - `reset()`: 기본값으로 리셋
+  - `validate(): boolean`: 유효성 검사
+
 ---
 
 ### 2) UI 통합 API (`context.ui`)
@@ -254,6 +298,61 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - 우측 상단에 알림 토스트를 출력합니다 (`type`: `'info'` | `'warn'` | `'error'`).
 - **`context.ui.registerStatusBarItem(options)`**
   - 하단 상태바에 클릭 가능한 버튼 항목을 추가합니다 (`{ id, text, tooltip?, onClick? }`).
+- **`context.ui.openTab(options)`**
+  - 사이드바 공간이 좁거나 전용 GUI/에셋 뷰어 작업 공간이 필요할 때 메인 에디터 영역에 독립된 탭을 생성하고 포커스합니다:
+  ```typescript
+  const tab = context.ui.openTab({
+    id: 'my-custom-tab',
+    title: '모드 캔버스',
+    icon: '🎮',
+    render(container) {
+      container.innerHTML = `<div style="padding: 24px;">커스텀 GUI 화면</div>`;
+      return () => {
+        // 탭이 닫힐 때 리소스 정리
+      };
+    }
+  });
+  ```
+  - 동일한 `id`로 재호출 시 중복 생성되지 않고 기존 탭으로 안전하게 전환됩니다.
+- **`context.ui.openFormTab(options)`**
+  - 선언형 폼 스키마(`FormConfig`)를 전달받아 메인 에디터 영역에 테마 스타일이 완비된 고품질 GUI 폼 탭을 즉시 생성합니다:
+  ```typescript
+  const tab = context.ui.openFormTab({
+    id: 'key-toggle-wizard',
+    title: '토글 키 설정',
+    icon: '🎛️',
+    form: {
+      title: '3DMigoto 토글 키 생성 마법사',
+      description: '단축키와 모드를 지정하여 현재 INI 파일에 토글 섹션을 간편하게 생성합니다.',
+      fields: [
+        { id: 'section', type: 'text', label: '섹션 이름', default: 'KeyToggleDress' },
+        { id: 'key', type: 'key', label: '단축키', default: 'VK_F4' }, // 키 감지 버튼 내장
+        { id: 'mode', type: 'select', label: '토글 모드', options: ['cycle', 'hold'], default: 'cycle' },
+        { id: 'var', type: 'text', label: '변수명', default: '$dress' },
+      ],
+      submitLabel: 'INI 문서에 적용',
+      onSubmit: (values) => {
+        context.ini.upsertSection(values.section, {
+          key: values.key,
+          type: values.mode,
+          [values.var]: '0, 1',
+        });
+        context.ui.showToast('토글 섹션이 적용되었습니다.', 'info');
+      }
+    }
+  });
+  ```
+- **`context.ui.registerMenuItem(options)`**
+  - 상단 메인 툴바의 **[플러그인]** 메뉴에 플러그인 전용 메뉴 항목을 등록합니다. 여러 플러그인이 메뉴를 등록해도 **플러그인별 서브메뉴 그룹**으로 자동 분류되어 메뉴바가 깔끔하게 유지됩니다:
+  ```typescript
+  const unregister = context.ui.registerMenuItem({
+    label: '토글 키 설정 열기…',
+    shortcut: 'Ctrl+Shift+T', // 선택 사항 (표시용 텍스트)
+    action: () => {
+      openMyTab(context);
+    }
+  });
+  ```
 
 ---
 
@@ -487,6 +586,34 @@ context.templates.registerTemplate({
   - `options?: { variables?: Record<string, string>; comments?: string[]; indent?: string }`
 - **반환값**: 표준 규격으로 포맷팅된 INI 섹션 텍스트 문자열
 
+#### (5) `context.ini.upsertSection(contentOrName, sectionOrKeyValues, maybeKeyValues?)`
+- **매개변수**:
+  - 현재 활성 에디터에 즉시 반영: `upsertSection(sectionName: string, keyValues: Record<string, string>): void`
+  - 문자열 변환 반환: `upsertSection(content: string, sectionName: string, keyValues: Record<string, string>): string`
+- 대상 INI 파일에 해당 섹션이 이미 존재하면 기존 위치(줄 번호 순서)와 주석을 그대로 보존하면서 키-값을 갱신하고, 존재하지 않으면 파일 맨 끝에 새 섹션을 생성합니다.
+
+#### (6) `context.ini.deleteSection(contentOrName, sectionName?)`
+- **매개변수**:
+  - 현재 활성 에디터에서 즉시 제거: `deleteSection(sectionName: string): void`
+  - 문자열 변환 반환: `deleteSection(content: string, sectionName: string): string`
+- INI 문서에서 특정 이름의 섹션과 헤더, 본문 줄을 깨끗하게 제거합니다.
+
+#### (7) `context.ini.formatKeyToggle(options)`
+- **매개변수**:
+  - `sectionName: string`: 섹션 헤더 이름 (예: `'KeyToggleOutfit'`)
+  - `key: string`: 단축키 조합 문자열 (예: `'no_modifiers alt VK_F4'`)
+  - `type?: 'cycle' | 'hold'`: 토글 동작 방식 (기본값: `'cycle'`)
+  - `states?: number`: 순환할 상태 개수 (예: 3 -> `0, 1, 2`)
+  - `variableName?: string`: 토글할 변수명 (예: `'$outfit'`)
+  - `comments?: string[]`: 섹션 상단 주석 배열
+- **반환값**: 3DMigoto 표준 문법에 맞게 생성된 `[KeyToggle...]` 섹션 텍스트 블록
+
+#### (8) `context.ini.getSections(content?: string): string[]`
+- 문서 내에 선언된 모든 섹션 이름 배열(예: `['Constants', 'KeyToggleDress', 'TextureOverrideBody']`)을 반환합니다. 인수를 생략하면 현재 활성 에디터 문서를 분석합니다.
+
+#### (9) `context.ini.getVariables(content?: string): Record<string, string>`
+- 문서 내에 선언된 모든 변수와 기본값 사전(예: `{ "$dress": "0", "$active": "1" }`)을 반환합니다. 인수를 생략하면 현재 활성 에디터 문서를 분석합니다.
+
 #### 활용 예제 (스마트 섹션 분석 및 병합)
 ```typescript
 // 1. 현재 열린 문서 파싱
@@ -499,20 +626,22 @@ for (const sec of textureSections) {
   console.log(`발견된 텍스처 섹션: [${sec.name}] (라인: ${sec.startLine}~${sec.endLine})`);
 }
 
-// 3. AI나 스크립트가 생성한 스니펫을 현재 파일에 스마트 병합
-const currentCode = context.editor.getText();
-const newSnippet = `
-[TextureOverrideCharacterDiffuse]
-hash = a1b2c3d4
-this = ResourceCharacterDiffuse
-`;
+// 3. 토글 키 섹션 텍스트 생성 후 원클릭 업서트
+const toggleBlock = context.ini.formatKeyToggle({
+  sectionName: 'KeyToggleHair',
+  key: 'no_modifiers VK_F4',
+  type: 'cycle',
+  states: 3,
+  variableName: '$hair',
+  comments: ['머리 모양 순환 토글'],
+});
 
-const result = context.ini.merge(currentCode, newSnippet);
-if (result.hasChanges) {
-  // 에디터에 반영 (Ctrl+Z 실행 취소 히스토리가 온전히 유지됨)
-  context.editor.setText(result.mergedText);
-  context.ui.showToast(`섹션이 성공적으로 교체/추가되었습니다. (교체: ${result.replacedSections.length}개, 신규: ${result.addedSections.length}개)`, 'info');
-}
+// 현재 열린 INI 파일에 섹션 추가/업데이트 (기존 섹션 위치 보존)
+context.ini.upsertSection('KeyToggleHair', {
+  key: 'no_modifiers VK_F4',
+  type: 'cycle',
+  '$hair': '0, 1, 2',
+});
 ```
 
 ---
@@ -594,7 +723,107 @@ export default definePlugin({
 
 ---
 
-## 7. 플러그인 설치 및 테스트 방법
+## 7. 실전 응용 예제: 상단 메뉴와 선언형 폼 탭을 활용한 토글 키 마법사
+
+사이드바의 협소한 공간 대신 넓은 에디터 탭을 띄우고, 키보드 감지와 INI 자동 수정을 단 50줄로 완성하는 실전 예제입니다:
+
+```javascript
+// index.js
+export default {
+  activate(context) {
+    // 1. 상단 메뉴바의 [플러그인] 메뉴에 등록
+    context.ui.registerMenuItem({
+      label: '토글 키 설정 마법사…',
+      shortcut: 'Ctrl+Shift+K',
+      action: () => openToggleWizard(context),
+    });
+
+    context.ui.showToast('토글 키 마법사가 활성화되었습니다. 상단 [플러그인] 메뉴에서 실행하세요.', 'info');
+  },
+
+  deactivate() {
+    console.log('토글 키 마법사 플러그인 정리 완료');
+  },
+};
+
+function openToggleWizard(context) {
+  // 현재 문서의 기존 변수들 자동 추출
+  const vars = context.ini.getVariables();
+  const existingVarList = Object.keys(vars);
+
+  // 2. 에디터 영역에 넓은 선언형 폼 탭 열기
+  context.ui.openFormTab({
+    id: 'toggle-key-wizard-tab',
+    title: '토글 키 설정 마법사',
+    icon: '🎛️',
+    form: {
+      title: '3DMigoto 토글 키 간편 설정',
+      description: '단축키와 순환 상태를 지정하면 현재 열린 INI 파일에 [Key...] 섹션을 자동으로 생성/교체합니다.',
+      fields: [
+        {
+          id: 'sectionName',
+          type: 'text',
+          label: '섹션 이름',
+          default: 'KeyToggleOutfit',
+          placeholder: 'KeyToggle...',
+          required: true,
+        },
+        {
+          id: 'key',
+          type: 'key', // ⌨️ 실시간 키 캡처 버튼 지원
+          label: '발동 단축키',
+          default: 'no_modifiers VK_F4',
+          description: '단축키를 직접 입력하거나 [⌨️ 감지] 버튼을 눌러 키보드 키를 누르세요.',
+        },
+        {
+          id: 'mode',
+          type: 'select',
+          label: '토글 방식',
+          options: [
+            { value: 'cycle', label: '순환 토글 (cycle)' },
+            { value: 'hold', label: '누르고 있을 때만 변경 (hold)' },
+          ],
+          default: 'cycle',
+        },
+        {
+          id: 'varName',
+          type: 'text',
+          label: '제어할 변수명',
+          default: existingVarList[0] || '$outfit',
+          placeholder: '$변수명',
+          required: true,
+        },
+        {
+          id: 'states',
+          type: 'number',
+          label: '상태 개수 (순환 단계)',
+          default: 2,
+          min: 2,
+          max: 20,
+        },
+      ],
+      submitLabel: 'INI 문서에 즉시 적용',
+      onSubmit: (values) => {
+        // 3. 값 유효성 및 INI 반영
+        const statesList = Array.from({ length: values.states }, (_, i) => i).join(', ');
+        const props = {
+          key: values.key,
+          type: values.mode,
+          [values.varName]: statesList,
+        };
+
+        // 스마트 업서트 (기존 섹션은 제자리 교체, 없으면 파일 끝에 추가)
+        context.ini.upsertSection(values.sectionName, props);
+        context.ui.showToast(`[${values.sectionName}] 토글 섹션이 성공적으로 반영되었습니다!`, 'info');
+      },
+    },
+  });
+}
+```
+
+---
+
+## 8. 플러그인 설치 및 테스트 방법
 
 ### 1) 데스크톱 환경 직접 복사
 1. 액티비티 바 하단 **[플러그인]** 탭(`Ctrl+Shift+P`)으로 이동합니다.
@@ -605,4 +834,13 @@ export default definePlugin({
 ### 2) `.zip` 패키지로 설치
 1. `plugin.json`과 `main.js`가 루트에 위치하도록 `.zip` 파일로 압축합니다.
 2. 플러그인 관리 상단의 **[플러그인 설치]** 버튼을 눌러 해당 `.zip` 파일을 선택하면 자동으로 압축이 풀려 설치 및 활성화됩니다.
+
+---
+
+## 9. AI 코딩 어시스턴트로 플러그인 신속 제작하기 (`docs/AGENTS.md`)
+
+ChatGPT, Claude, Cursor, Copilot, Windsurf 등 외부 생성형 AI에게 Migoto Studio 플러그인 제작을 요청할 때는 본 저장소의 [docs/AGENTS.md](https://github.com/DPN-dpn/migoto-studio/blob/main/docs/AGENTS.md) 지침서를 시스템 프롬프트 또는 참조 문서로 제공하세요.
+
+- 전체 소스코드를 읽히지 않아도 정확한 `PluginContext` API 명세와 선언형 UI 빌더 규칙을 준수하여 100% 동작하는 플러그인 코드를 단번에 생성할 수 있습니다.
+
 

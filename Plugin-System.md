@@ -33,14 +33,30 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 
 ## 3. 플러그인 패키지 구조 및 매니페스트 (`plugin.json`)
 
-플러그인은 독립된 디렉터리 또는 배포용 `.zip` 아카이브로 구성됩니다:
+플러그인은 독립된 디렉터리 또는 배포용 `.zip` 아카이브로 구성되며, 단일 파일 또는 다중 파일 구조를 모두 지원합니다.
 
+### A. 단일 파일 구조
 ```
 my-mod-plugin/
 ├── plugin.json       # 플러그인 메타데이터 매니페스트 (필수)
-├── main.js           # 플러그인 실행 진입점 (필수, TypeScript의 경우 빌드된 index.js)
-├── icon.svg          # 플러그인 전용 아이콘 벡터 파일 (권장, 완전히 자체 포함된 독립 모듈)
+├── index.js          # 플러그인 실행 진입점 (ES Module)
+├── icon.svg          # 플러그인 전용 아이콘 벡터 파일 (권장)
 └── README.md         # 플러그인 설명 및 안내 문서 (권장)
+```
+
+### B. 다중 파일 분할 구조 (Multi-File Plugins - 번들러 불필요)
+코드의 가독성과 모듈화를 위해 플러그인을 여러 개의 파일(`ui.js`, `constants.js`, `config.json`, `style.css` 등)로 분리하여 작성할 수 있습니다.  
+Migoto Studio 코어의 **가상 모듈 링커(Virtual Module Linker)** 가 상대 경로 `import`(`import ... from './ui.js'`)를 런타임에 자동으로 해석하고 연결하므로, Vite나 esbuild 같은 별도의 번들러 빌드 없이 순수 JS/ESM으로 여러 파일에 코드를 나누어 작성할 수 있습니다.
+
+```
+my-advanced-plugin/
+├── plugin.json       # 플러그인 매니페스트 (필수)
+├── index.js          # 메인 진입점 (activate / deactivate export)
+├── ui.js             # UI 빌더 및 컴포넌트 뷰 로직
+├── constants.js      # 상수 및 기본값 정의
+├── config.json       # JSON 설정 데이터 (import config from './config.json' 지원)
+├── style.css         # 플러그인 전용 스타일 (import './style.css' 시 자동 주입 및 언로드 시 자동 정리)
+└── icon.svg          # 플러그인 아이콘
 ```
 
 ### `plugin.json` 작성 규격
@@ -54,7 +70,7 @@ my-mod-plugin/
   "icon": "icon.svg",
   "category": "tools",
   "location": "좌측 사이드바 탭",
-  "main": "main.js"
+  "main": "index.js"
 }
 ```
 
@@ -68,7 +84,7 @@ my-mod-plugin/
   - **직접 입력한 SVG 마크업**: `<svg viewBox="0 0 24 24" ...>...</svg>`
   - **이모지 및 텍스트 약어**: 이모지 문자열 또는 2~3글자 영문 텍스트
 - `category`: `tools` | `assets` | `ai` | `general`
-- `main`: 진입점 스크립트 파일명 (기본값: `main.js` 또는 `plugin.js`)
+- `main`: 진입점 스크립트 파일명 (생략 시 `index.js`, `plugin.js`, `main.js` 순으로 자동 탐색)
 
 ---
 

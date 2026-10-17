@@ -57,3 +57,35 @@
   - 생성된 키 바인딩 문자열(예: `ctrl no_alt VK_F1`)만 클립보드에 복사하여 다른 곳에 붙여넣을 수 있습니다.
 - **[닫기] / `Esc`**:
   - 변경 사항을 취소하고 창을 닫습니다.
+
+---
+
+## 4. 플러그인 개발자용 API (`context.ui.openKeyBindingModal`)
+
+플러그인 개발자는 자체 위젯이나 폼에서 동일한 키 도우미 모달을 프로그래밍 방식으로 호출할 수 있습니다.
+
+```typescript
+// 1. 비동기 Promise 방식 호출
+const selectedKey = await context.ui.openKeyBindingModal({
+  title: '의상 토글 키 설정',
+  initialKey: 'no_modifiers alt VK_F4',
+});
+
+if (selectedKey) {
+  console.log('선택된 키:', selectedKey); // e.g. "ctrl no_alt VK_F4"
+}
+
+// 2. 키 파싱 및 조합 유틸리티 (context.ini)
+const parsed = context.ini.parseKeyBinding('ctrl no_alt VK_F4');
+// { vk: 'VK_F4', ctrl: 'require', alt: 'exclude', shift: 'none', win: 'none' }
+
+const keyStr = context.ini.formatKeyBinding({
+  vk: 'VK_F4',
+  ctrl: 'require',
+  alt: 'exclude',
+}); // "ctrl no_alt VK_F4"
+
+const keys = context.ini.getKeyList(); // 3DMigoto 지원 가상 키 전체 목록
+```
+
+또한 선언형 폼(`context.ui.openFormTab`)에서 `{ type: 'key' }` 필드를 선언하거나, UI 빌더에서 `context.ui.createKeyInput()` 위젯을 사용하면 실시간 [키 감지] 버튼과 함께 [키 도우미] 모달 버튼이 기본 포함됩니다.

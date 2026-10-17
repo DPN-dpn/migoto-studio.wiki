@@ -54,3 +54,24 @@ Diff 뷰어는 Monaco 기반의 양방향 분할 화면을 제공합니다:
   - Diff 검토를 마친 후 기준 화면의 내용을 현재 에디터에 확정 반영합니다.
 - **[에디터로 복귀] 버튼**:
   - Diff 모드를 종료하고 원래의 코드 편집 창으로 안전하게 복귀합니다.
+
+---
+
+## 6. 플러그인 개발자용 API (`context.ui.openDiffTab`)
+
+플러그인 개발자는 자체 생성한 코드나 원본/수정본 텍스트를 나란히 비교할 수 있는 Monaco Diff 탭을 직접 열 수 있습니다.
+
+```typescript
+const diffTab = context.ui.openDiffTab({
+  title: '모드 전후 비교',
+  originalTitle: '수정 전 원본',
+  modifiedTitle: 'AI 추천 수정본',
+  originalText: beforeCode,
+  modifiedText: afterCode,
+  languageId: 'migoto', // 'migoto' 문법 하이라이팅 적용
+});
+
+// 프로그래밍 방식으로 탭 제어
+// diffTab.focus();
+// diffTab.close();
+```

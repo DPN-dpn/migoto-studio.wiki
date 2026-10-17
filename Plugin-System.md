@@ -403,6 +403,25 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
 - `pickFile(options?)`: 사용자가 시스템 파일 대화창에서 파일을 선택할 수 있도록 트리거합니다 (`Promise<string | null>`).
 - `showInFolder(path)`: 운영체제 파일 탐색기에서 해당 파일의 위치를 강조 표시하여 엽니다.
 - `onDidChangeActiveFile(listener)`: 사용자가 다른 탭이나 파일로 전환할 때 실시간으로 통보받는 이벤트 리스너를 등록합니다.
+- **`search(query, options?)`**:
+  - 열려 있는 모든 에디터 탭 및 열려 있는 모드 폴더 전체를 대상으로 텍스트/정규식 전역 검색을 수행합니다 (`Promise<WorkspaceSearchResult[]>`):
+  ```typescript
+  const results = await context.workspace.search('CommandList', {
+    caseSensitive: false,
+    wholeWord: true,
+    isRegex: false,
+    includePatterns: ['*.ini'],
+  });
+  // results: [ { filePath, fileName, line, column, lineContent, matchedText }, ... ]
+  ```
+- **`createBackup(filePath?, label?)`**:
+  - 대상 파일(생략 시 현재 활성 파일)의 안전 백업을 생성하고 백업 식별자/경로를 반환합니다 (`Promise<string | null>`).
+- **`getOpenTabs()`**:
+  - 현재 에디터에 열려 있는 모든 탭의 목록(`PluginTabInfo[]`: id, title, path, isDirty, kind, isActive)을 반환합니다.
+- **`focusTab(tabId)`**:
+  - 특정 탭으로 즉시 포커스를 이동하고 활성화합니다.
+- **`closeTab(tabId)`**:
+  - 특정 탭을 닫습니다 (저장되지 않은 변경 사항이 있는 경우 사용자 확인 절차가 실행됩니다).
 
 
 ---
@@ -613,6 +632,18 @@ context.templates.registerTemplate({
 
 #### (9) `context.ini.getVariables(content?: string): Record<string, string>`
 - 문서 내에 선언된 모든 변수와 기본값 사전(예: `{ "$dress": "0", "$active": "1" }`)을 반환합니다. 인수를 생략하면 현재 활성 에디터 문서를 분석합니다.
+
+#### (10) `context.ini.extractSymbols(text?: string): IniSymbolsResult`
+- **반환값**: `{ variables: Record<string, string>, resources: string[], commandLists: string[], sections: string[] }`
+- INI 문서 전체를 초고속 스캔하여 정의된 전역/로컬 변수, 리소스 섹션, 커맨드 리스트 섹션, 일반 섹션 목록을 정밀하게 구조화하여 반환합니다. 인수를 생략하면 현재 활성 문서를 분석합니다.
+
+#### (11) 3DMigoto 키 바인딩 유틸리티
+- **`context.ini.parseKeyBinding(text: string): KeyBindingComponents`**:
+  - `"ctrl no_alt VK_F4"`와 같은 3DMigoto 단축키 문자열을 `{ vk: 'VK_F4', ctrl: 'require', alt: 'exclude', shift: 'none', win: 'none' }` 구조체로 분해합니다.
+- **`context.ini.formatKeyBinding(options): string`**:
+  - 수식키 상태와 가상키를 3DMigoto 공식 문법 문자열로 조합합니다.
+- **`context.ini.getKeyList(): VkKeyItem[]`**:
+  - 3DMigoto 엔진에서 사용 가능한 전체 가상 키(`VK_*`) 목록(카테고리, 라벨, 코드)을 반환합니다.
 
 #### 활용 예제 (스마트 섹션 분석 및 병합)
 ```typescript

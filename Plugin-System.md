@@ -19,15 +19,15 @@ Migoto Studio는 다양한 모딩 도구와 에셋 뷰어를 안전하게 추가
 
 ## 2. 기본 내장 플러그인 (공식 참조 예제)
 
-Migoto Studio 소스코드의 `src/plugins/builtin/` 디렉터리에는 실제 동작하는 5개의 플러그인이 모듈화되어 포함되어 있어, 새 플러그인 제작 시 완벽한 표준 참조 코드로 활용할 수 있습니다:
+Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동작하는 5개의 플러그인이 모듈화되어 포함되어 있어, 새 플러그인 제작 시 완벽한 표준 참조 코드로 활용할 수 있습니다:
 
-| 플러그인 | 위치 | 설명 | 활용 API |
-| :--- | :--- | :--- | :--- |
-| **Python Runner** | `src/plugins/builtin/python-runner/` | 파이썬 자동화 스크립트 실행 및 결과를 에디터에 삽입 | `context.ui` (Select, CodeEditor, Console), `context.system.exec` |
-| **DDS / 텍스처 뷰어** | `src/plugins/builtin/asset-viewer/` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 | `context.editor.registerCustomViewer` |
-| **AI Assistant** | `src/plugins/builtin/ai-assistant/` | INI 구조 분석, 스마트 섹션 교체, 에러 수정 제안, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui`, `context.storage`, `context.fetch` |
-| **커스텀 린트** | `src/plugins/builtin/resource-checker/` | INI 내 `filename` 에셋 파일 실재성 검사 및 XXMI 네임스페이스 실시간 검사 | `context.linter.registerRule`, `context.linter.registerAllowedVariable` |
-| **ZZMI 지원** | `src/plugins/builtin/zzmi-support/` | 젠레스 존 제로 모드 전용 문법 검증 및 슬롯픽스 템플릿 지원 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate` |
+| 플러그인 | 위치 | 버전 | 설명 | 활용 API |
+| :--- | :--- | :--- | :--- | :--- |
+| **Python Runner** | `default-plugins/python-runner/` | `1.1.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 | `context.ui` (Card, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
+| **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.2.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
+| **AI Assistant** | `default-plugins/ai-assistant/` | `1.1.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
+| **커스텀 린트** | `default-plugins/custom-lint/` | `1.3.0` | INI 내 `filename` 에셋 파일 실재성 검사 및 XXMI 네임스페이스 실시간 검사 | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
+| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.1.0` | 젠레스 존 제로 모드 전용 문법 검증 및 선언형 폼 탭 기반 슬롯픽스 마법사 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate`, `context.ui.openFormTab`, `context.ui.registerMenuItem` |
 
 ---
 

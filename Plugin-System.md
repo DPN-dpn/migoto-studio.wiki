@@ -27,7 +27,7 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 | **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
 | **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
 | **커스텀 린트** | `default-plugins/custom-lint/` | `1.4.0` | 원본 3DMigoto ini에 없는 범용 XXMI 기본 규격 전담 (네임스페이스 선언/교차참조, 리소스 실재성 검사) | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
-| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.0` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
+| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.1` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
 
 ### 💡 모딩 문법 플러그인 역할 분담 원칙
 - **커스텀 린트 (`custom-lint`)**: 특정 게임이나 전용 라이브러리에 종속되지 않는 **순수 범용 XXMI 기본 문법**만을 전담합니다 (`namespace = ...`, `$\Namespace\Var`, `CommandList\Namespace\Action`, 모드 폴더 내 에셋 실재성).
@@ -296,9 +296,9 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
 - 가로 방향 Flexbox 레이아웃 컨테이너를 생성합니다.
 
 #### `context.ui.createColumn(options)`
-- **매개변수**: `{ children?, gap?: number | string, align?: 'start'|'center'|'end'|'stretch', justify?: 'start'|'center'|'end'|'space-between', className?, style? }`
+- **매개변수**: `{ children?, gap?: number | string, align?: 'start'|'center'|'end'|'stretch', justify?: 'start'|'center'|'end'|'space-between', fill?: boolean, className?, style? }`
 - **반환값**: `HTMLElement`
-- 세로 방향 Flexbox 레이아웃 컨테이너를 생성합니다.
+- 세로 방향 Flexbox 레이아웃 컨테이너를 생성합니다. `fill: true` 설정 시 `flex: 1 1 0%`, `min-height: 0`, `overflow: hidden`이 자동 부여되어 상단 툴바와 함께 배치된 내부 스크롤 컨테이너(`createScrollContainer`)나 탭(`createTabs`)이 화면 밖으로 넘치지 않고 정확히 뷰포트에 구속되어 스크롤바가 정상 동작합니다.
 
 #### `context.ui.createGrid(options)`
 - **매개변수**: `{ columns?: number | string, gap?: number | string, children?, className?, style? }`
@@ -378,6 +378,22 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `onBrowse?: () => Promise<string | null> | string | null`: 커스텀 탐색 핸들러 (생략 시 기본 플랫폼 파일 선택 대화상자 호출)
 - **반환값**: `{ row, input, browseBtn, getValue(): string, setValue(val: string), focus() }`
 - **특징**: 텍스트 경로 입력창과 [찾아보기…] 버튼이 결합되어 에디터 네이티브 파일 열기 대화상자와 직접 연동됩니다.
+
+#### `context.ui.createNumberInput(options)`
+- **매개변수**:
+  - `label?: string`: 입력 필드 라벨
+  - `value?: number`: 초기 숫자값 (기본값: `0`)
+  - `min?: number`: 최소값 제한
+  - `max?: number`: 최대값 제한
+  - `step?: number`: 증감 단위 (기본값: `1`)
+  - `precision?: number`: 소수점 표기 자릿수
+  - `integerOnly?: boolean`: 정수만 허용 여부
+  - `placeholder?: string`: 플레이스홀더
+  - `disabled?: boolean`: 비활성화 여부
+  - `className?: string`: 커스텀 CSS 클래스
+  - `onChange?: (value: number) => void`: 값 변경 콜백
+- **반환값**: `{ row, input, btnDec, btnInc, getValue(): number, setValue(val: number), setDisabled(disabled: boolean), focus() }`
+- **특징**: `[◀] [ 0.50 ] [▶]` 형태의 직관적인 좌우 증감 스텝퍼 버튼, 마우스 휠 스크롤 증감, 버튼 길게 누르기(Long Press) 연속 가속 증감, `min`/`max` 범위 및 `precision` 자릿수 자동 보정이 내장된 정밀 숫자 입력 위젯입니다.
 
 #### `context.ui.attachTooltip(element, options)`
 - **매개변수**:
@@ -503,6 +519,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   });
   ```
   - 동일한 `id`로 재호출 시 중복 생성되지 않고 기존 탭으로 안전하게 전환됩니다.
+  - **작업 상태 영구 보존**: 탭 간 전환 시(예: INI 에디터나 다른 플러그인 탭으로 이동했다 돌아올 때) DOM 트리를 파괴하지 않고 상태를 완벽히 유지하므로, 입력 중이던 텍스트/숫자 필드, 드롭다운 선택값, 스크롤 위치 및 에디터 커서가 휘발되지 않고 그대로 보존됩니다.
 - **`context.ui.openFormTab(options)`**
   - 선언형 폼 스키마(`FormConfig`)를 전달받아 메인 에디터 영역에 테마 스타일이 완비된 고품질 GUI 폼 탭을 즉시 생성합니다:
   ```typescript

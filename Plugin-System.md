@@ -23,11 +23,15 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 
 | 플러그인 | 위치 | 버전 | 설명 | 활용 API |
 | :--- | :--- | :--- | :--- | :--- |
-| **Python Runner** | `default-plugins/python-runner/` | `1.1.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 | `context.ui` (Card, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
-| **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.2.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
-| **AI Assistant** | `default-plugins/ai-assistant/` | `1.1.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
-| **커스텀 린트** | `default-plugins/custom-lint/` | `1.3.0` | INI 내 `filename` 에셋 파일 실재성 검사 및 XXMI 네임스페이스 실시간 검사 | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
-| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.1.0` | 젠레스 존 제로 모드 전용 문법 검증 및 선언형 폼 탭 기반 슬롯픽스 마법사 | `context.linter.registerAllowedResource`, `context.templates.registerTemplate`, `context.ui.openFormTab`, `context.ui.registerMenuItem` |
+| **Python Runner** | `default-plugins/python-runner/` | `1.2.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 | `context.ui` (Card, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
+| **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
+| **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
+| **커스텀 린트** | `default-plugins/custom-lint/` | `1.4.0` | 원본 3DMigoto ini에 없는 범용 XXMI 기본 규격 전담 (네임스페이스 선언/교차참조, 리소스 실재성 검사) | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
+| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.0` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
+
+### 💡 모딩 문법 플러그인 역할 분담 원칙
+- **커스텀 린트 (`custom-lint`)**: 특정 게임이나 전용 라이브러리에 종속되지 않는 **순수 범용 XXMI 기본 문법**만을 전담합니다 (`namespace = ...`, `$\Namespace\Var`, `CommandList\Namespace\Action`, 모드 폴더 내 에셋 실재성).
+- **게임/라이브러리 전용 지원 플러그인 (예: `zzmi-support`)**: XXMI 기본 문법은 이미 에디터 코어와 커스텀 린트에서 충족된다고 가정하고, 해당 게임/라이브러리의 **특화 문법 및 템플릿**(`CommandList\ZZMI\...`, `Resource\ZZMI\...`, TTL 라이브러리의 `run = CommandList\TTL\Draw`, `$\TTL\alpha`, `Resource\TTL\TransparencyTex` 등)만을 전담하여 린터 확장 API(`context.linter`)를 통해 독립적으로 등록합니다.
 
 ---
 
@@ -284,7 +288,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `storageKey?: string`: 사용자가 조절한 크기를 `localStorage`에 자동 영구 보존할 고유 키
   - `onResize?: (firstSize: number, secondSize: number) => void`: 크기 변경 콜백
 - **반환값**: `{ container, firstPane, secondPane, splitter, setSize(size), getSize(), reset(), dispose() }`
-- **특징**: 마우스 드래그를 통한 실시간 패널 크기 조절, 스플리터 더블 클릭 시 초기 크기 복원, 커스텀 테마 리사이저 바를 완벽 지원합니다.
+- **특징**: 마우스 드래그를 통한 실시간 패널 크기 조절, 스플리터 더블 클릭 시 초기 크기 복원, 커스텀 테마 리사이저 바를 완벽 지원합니다. 각 패널(`firstPane`, `secondPane`)은 코어 차원에서 `display: flex; flex-direction: column; overflow: hidden; min-height: 0;`가 기본 보장되어 내부 스크롤 요소의 크기가 뷰포트에 맞게 정확히 구속됩니다.
 
 #### `context.ui.createRow(options)`
 - **매개변수**: `{ children?, gap?: number | string, align?: 'start'|'center'|'end'|'stretch', justify?: 'start'|'center'|'end'|'space-between', wrap?: boolean, className?, style? }`
@@ -310,11 +314,13 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
 - **매개변수**:
   - `content?: HTMLElement | HTMLElement[]`: 초기 스크롤 내용물
   - `direction?: 'vertical' | 'horizontal' | 'both'`: 스크롤 방향 (기본값: `'vertical'`)
-  - `maxHeight?: number | string`: 최대 높이 제한
+  - `maxHeight?: number | string`: 최대 높이 제한 (생략 시 `flex: 1 1 0%`, `height: 100%` 자동 적용)
   - `height?: number | string`: 컨테이너 높이
+  - `flex?: number | string`: Flex 축소/팽창 비율
+  - `style?: Partial<CSSStyleDeclaration>`: 추가 인라인 스타일
   - `autoScroll?: boolean`: `append` 시 자동으로 스크롤 하단 이동 여부
 - **반환값**: `{ container, content, append(...items), clear(), scrollToTop(smooth?), scrollToBottom(smooth?), getScrollTop(), setScrollTop(val) }`
-- **특징**: 미고토 스튜디오의 일관된 다크/라이트 테마 스크롤바와 부드러운 스크롤 제어를 제공합니다.
+- **특징**: `flex: 1 1 0%`, `min-height: 0`, `scrollbar-gutter: stable`, `scrollbar-width: thin` 및 **전용 WebKit 테마 스크롤바(`::-webkit-scrollbar`)**가 코어에 기본 내장되어 있어, 별도의 보조 CSS나 `!important` 없이도 패널 내부에서 뷰포트에 맞추어 자연스럽게 스크롤바가 상시 가시화됩니다.
 
 #### `context.ui.createTabs(options)`
 - **매개변수**:
@@ -323,7 +329,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `className?: string`: 커스텀 CSS 클래스
   - `onChange?: (tabId: string) => void`: 탭 전환 이벤트 콜백
 - **반환값**: `{ container, tabNav, tabContent, switchTab(tabId), getActiveTab(): string, setTabBadge(tabId, badge?), setTabDisabled(tabId, disabled) }`
-- **특징**: 플러그인 전용 탭이나 사이드바 내에서 하위 카테고리/섹션을 매끄럽게 전환할 수 있는 인라인 탭 컴포넌트입니다.
+- **특징**: 플러그인 전용 탭이나 사이드바 내에서 하위 카테고리/섹션을 매끄럽게 전환할 수 있는 인라인 탭 컴포넌트입니다. 탭 컨테이너와 패널 전체에 `flex: 1 1 0%`, `min-height: 0`, `height: 100%`, `overflow: hidden`이 적용되어 자식 스크롤 요소의 크기 단절 현상이 없습니다.
 
 #### `context.ui.createCollapsible(options)`
 - **매개변수**:
@@ -691,8 +697,9 @@ context.storage.set('last_script', currentCode);
   - 외부 네임스페이스 변수(`$\Namespace\var`, `$Namespace\var`), 풀 변수 등 로컬 INI의 `[Constants]`에 선언되지 않아도 정상으로 취급해야 하는 변수 패턴이나 동적 검증 함수를 등록합니다:
   - 문자열(`string`), 정규식(`RegExp`), 또는 `(name: string) => boolean` 콜백 함수를 전달할 수 있습니다.
   ```typescript
-  // 정규식으로 등록 (예: 모든 네임스페이스 변수 허용)
+  // 정규식으로 등록 (예: 모든 네임스페이스 변수 또는 TTL 변수 허용)
   context.linter.registerAllowedVariable(/^\$?(\\)?[a-zA-Z0-9_]+\\[a-zA-Z0-9_]+/i);
+  context.linter.registerAllowedVariable(/^\\?ttl\\/i);
 
   // 동적 판정 콜백 등록 (예: 모드 폴더 색인 결과와 대조)
   context.linter.registerAllowedVariable((varName) => {
@@ -701,10 +708,19 @@ context.storage.set('last_script', currentCode);
   ```
 
 - **`registerAllowedResource(pattern)`**:
-  - ZZMI나 특수 인젝터의 내장 커맨드리스트(예: `CommandList\ZZMI\SetTextures`), 외부 공유 셰이더 등 로컬 INI에 정의되지 않아도 정상으로 취급해야 하는 리소스/섹션 패턴을 등록합니다:
+  - ZZMI나 특수 인젝터의 내장 커맨드리스트(예: `CommandList\ZZMI\SetTextures`, `CommandList\TTL\Draw`), 공유 셰이더 및 전용 리소스 등 로컬 INI에 정의되지 않아도 정상으로 취급해야 하는 리소스/섹션 패턴을 등록합니다:
   ```typescript
   context.linter.registerAllowedResource(/^commandlist\\zzmi\\/i);
+  context.linter.registerAllowedResource(/^commandlist\\ttl\\/i);
   context.linter.registerAllowedResource('CommandList\\ZZMI\\SetTextures');
+  context.linter.registerAllowedResource('Resource\\TTL\\TransparencyTex');
+  ```
+
+- **`registerAllowedUsedVariable(pattern)` / `registerAllowedUsedResource(pattern)`**:
+  - 외부 프레임워크나 셰이더 엔진에서 암묵적으로 참조되어 에디터에 '선언되었으나 사용되지 않음(Unused)' 경고가 뜨지 않아야 하는 변수나 리소스를 등록합니다:
+  ```typescript
+  context.linter.registerAllowedUsedVariable(/^\\?ttl\\/i);
+  context.linter.registerAllowedUsedResource(/^resource\\ttl\\/i);
   ```
 
 ---
@@ -714,6 +730,7 @@ context.storage.set('last_script', currentCode);
 템플릿 패널 및 에디터 코드 자동완성에 플러그인 전용 코드 조각을 동적으로 등록합니다:
 
 ```typescript
+// ZZMI 슬롯픽스 템플릿 등록
 context.templates.registerTemplate({
   id: 'zzmi_slot_fix',
   group: 'ZZMI (젠레스 존 제로)',
@@ -727,6 +744,19 @@ context.templates.registerTemplate({
     'Resource\\ZZMI\\MaterialMap = ref Resource${4:MaterialMap}',
     'Resource\\ZZMI\\WEngineFX = ref Resource${5:WEngineFX}',
     'run = CommandList\\ZZMI\\SetTextures',
+  ].join('\n') + '\n',
+});
+
+// ZZMI TTL 반투명 드로우 템플릿 등록
+context.templates.registerTemplate({
+  id: 'zzmi_ttl_draw',
+  group: 'ZZMI (젠레스 존 제로)',
+  label: 'ZZMI TTL 투명도 드로우 (단일 투명도)',
+  description: '텍스처 없이 지정한 알파 값으로 반투명을 렌더링하는 TTL 기본 드로우 구문',
+  body: [
+    '; --- ZZMI TTL Transparency Draw ---',
+    '$\\TTL\\alpha = ${1:0.5}',
+    'run = CommandList\\TTL\\Draw',
   ].join('\n') + '\n',
 });
 ```

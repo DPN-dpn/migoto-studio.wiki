@@ -247,6 +247,82 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
 - **반환값**: `{ container, content, append(...items), clear(), scrollToTop(smooth?), scrollToBottom(smooth?), getScrollTop(), setScrollTop(val) }`
 - **특징**: 미고토 스튜디오의 일관된 다크/라이트 테마 스크롤바와 부드러운 스크롤 제어를 제공합니다.
 
+#### `context.ui.createTabs(options)`
+- **매개변수**:
+  - `tabs: Array<{ id: string, label: string, icon?: string, badge?: string, content: HTMLElement, disabled?: boolean }>`: 탭 정의 목록
+  - `defaultTab?: string`: 초기 활성 탭 ID (기본값: 첫 번째 탭)
+  - `className?: string`: 커스텀 CSS 클래스
+  - `onChange?: (tabId: string) => void`: 탭 전환 이벤트 콜백
+- **반환값**: `{ container, tabNav, tabContent, switchTab(tabId), getActiveTab(): string, setTabBadge(tabId, badge?), setTabDisabled(tabId, disabled) }`
+- **특징**: 플러그인 전용 탭이나 사이드바 내에서 하위 카테고리/섹션을 매끄럽게 전환할 수 있는 인라인 탭 컴포넌트입니다.
+
+#### `context.ui.createCollapsible(options)`
+- **매개변수**:
+  - `title: string`: 아코디언 헤더 제목
+  - `subtitle?: string`: 헤더 부제목
+  - `badge?: { text: string, variant?: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }`: 헤더 배지
+  - `defaultOpen?: boolean`: 초기 펼침 상태 (기본값: `true`)
+  - `content: HTMLElement | HTMLElement[]`: 본문 내용 요소
+  - `headerActions?: HTMLElement[]`: 헤더 우측 액션 버튼들
+  - `className?: string`: 커스텀 CSS 클래스
+  - `onToggle?: (isOpen: boolean) => void`: 접기/펼치기 콜백
+- **반환값**: `{ container, header, body, toggle(), open(), close(), isOpen(): boolean, setTitle(title: string) }`
+- **특징**: 화살표 인디케이터 클릭 애니메이션과 시각적 그룹화를 제공하는 아코디언 접기/펼치기 컴포넌트입니다.
+
+#### `context.ui.createSegmentedControl(options)`
+- **매개변수**:
+  - `label?: string`: 상단/좌측 라벨
+  - `options: Array<{ value: string, label: string, icon?: string, disabled?: boolean }>`: 선택 옵션 목록
+  - `value?: string`: 초기 선택값 (기본값: 첫 번째 옵션)
+  - `className?: string`: 커스텀 CSS 클래스
+  - `disabled?: boolean`: 전체 비활성화 여부
+  - `onChange?: (value: string) => void`: 값 변경 콜백
+- **반환값**: `{ row, container, getValue(): string, setValue(value: string), setDisabled(disabled: boolean) }`
+- **특징**: 라디오 버튼보다 훨씬 직관적이고 현대적인 알약(Pill) 스타일의 옵션 선택 세그먼트 컨트롤입니다 (예: 순환/홀드 모드 전환).
+
+#### `context.ui.createSearchInput(options)`
+- **매개변수**:
+  - `placeholder?: string`: 플레이스홀더 텍스트
+  - `value?: string`: 초기 검색어
+  - `debounceMs?: number`: 타이핑 디바운스 대기 시간 (ms, 기본값: `200`)
+  - `className?: string`: 커스텀 CSS 클래스
+  - `onSearch?: (query: string) => void`: 디바운스 적용 검색 콜백
+  - `onClear?: () => void`: 초기화 콜백
+- **반환값**: `{ container, input, clearBtn, getValue(): string, setValue(val: string, triggerSearch?: boolean), clear(), focus() }`
+- **특징**: 검색 돋보기 아이콘, 실시간 입력 디바운스 최적화, 텍스트가 있을 때만 노출되는 원클릭 지우기(✕) 버튼이 통합된 검색 입력 위젯입니다.
+
+#### `context.ui.createFilePicker(options)`
+- **매개변수**:
+  - `label?: string`: 입력 필드 라벨
+  - `placeholder?: string`: 경로 플레이스홀더
+  - `value?: string`: 초기 파일 경로
+  - `buttonText?: string`: 버튼 텍스트 (기본값: `'찾아보기…'`)
+  - `filter?: string`: 파일 확장자 필터 (선택)
+  - `className?: string`: 커스텀 CSS 클래스
+  - `onChange?: (path: string) => void`: 경로 변경 콜백
+  - `onBrowse?: () => Promise<string | null> | string | null`: 커스텀 탐색 핸들러 (생략 시 기본 플랫폼 파일 선택 대화상자 호출)
+- **반환값**: `{ row, input, browseBtn, getValue(): string, setValue(val: string), focus() }`
+- **특징**: 텍스트 경로 입력창과 [찾아보기…] 버튼이 결합되어 에디터 네이티브 파일 열기 대화상자와 직접 연동됩니다.
+
+#### `context.ui.attachTooltip(element, options)`
+- **매개변수**:
+  - `element: HTMLElement`: 툴팁을 연결할 대상 DOM 요소
+  - `options: string | { text: string, position?: 'top' | 'bottom' | 'left' | 'right', delayMs?: number, maxWidth?: number | string }`: 툴팁 텍스트 또는 상세 설정
+- **반환값**: `() => void` (툴팁 이벤트 리스너 해제 함수)
+- **특징**: 마우스 호버 시 뷰포트 경계를 인식하여 위치가 자동 보정되는 부드러운 다크/라이트 테마 플로팅 툴팁입니다.
+
+#### `context.ui.createDropZone(options)`
+- **매개변수**:
+  - `label?: string`: 메인 안내 문구 (기본값: `'파일을 이곳에 드롭하세요'`)
+  - `sublabel?: string`: 보조 안내 문구
+  - `icon?: string`: 드롭존 아이콘 (기본값: `'📁'`)
+  - `accept?: string[]`: 허용할 파일 확장자 목록 (예: `['.dds', '.ini']`)
+  - `className?: string`: 커스텀 CSS 클래스
+  - `onDrop?: (files: File[]) => void`: 드래그 앤 드롭 완료 콜백
+  - `onClick?: () => void`: 클릭 시 동작 (생략 시 기본 파일 선택 대화상자)
+- **반환값**: `{ container, labelEl, sublabelEl, iconEl, setLabel(label: string, sublabel?: string), dispose() }`
+- **특징**: 마우스 드래그 진입 시 테마 액센트 컬러로 점선 테두리가 활성화되며, 지정한 확장자 필터링을 거친 파일 배열을 콜백으로 전달합니다.
+
 #### `context.ui.createTable(options)`
 - **매개변수**:
   - `headers: string[]`: 테이블 컬럼 헤더 목록

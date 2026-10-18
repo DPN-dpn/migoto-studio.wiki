@@ -23,11 +23,11 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 
 | 플러그인 | 위치 | 버전 | 설명 | 활용 API |
 | :--- | :--- | :--- | :--- | :--- |
-| **Python Runner** | `default-plugins/python-runner/` | `1.2.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 | `context.ui` (Card, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
+| **Python Runner** | `default-plugins/python-runner/` | `1.3.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 (파일 선택기·배지 적용) | `context.ui` (createFilePicker, createBadge, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
 | **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
-| **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
+| **AI Assistant** | `default-plugins/ai-assistant/` | `1.3.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 (Tabs 탭 전환·배지 탑재) | `context.ini`, `context.ui` (createTabs, createBadge, createButtonRow, Card, registerMenuItem), `context.storage`, `context.fetch` |
 | **커스텀 린트** | `default-plugins/custom-lint/` | `1.4.0` | 원본 3DMigoto ini에 없는 범용 XXMI 기본 규격 전담 (네임스페이스 선언/교차참조, 리소스 실재성 검사) | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
-| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.2` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.linter.registerDiagnosticFilter`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
+| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.4.0` | ZZMI 전용 린트 규칙 및 좌측 사이드바 템플릿 탐색기(슬롯픽스, TTL 반투명 라이브러리 구문 실시간 미리보기·원클릭 에디터 삽입) | `context.ui.registerSidebarView`, `context.ui` (createListItem, createCodeBlock, createBadge, createButtonRow), `context.linter.registerDiagnosticFilter`, `context.templates.registerTemplate` |
 
 ### 💡 모딩 문법 플러그인 역할 분담 및 사후 보정 원칙
 - **커스텀 린트 (`custom-lint`)**: 특정 게임이나 전용 라이브러리에 종속되지 않는 **순수 범용 XXMI 기본 문법**만을 전담합니다 (`namespace = ...`, `$\Namespace\Var`, `CommandList\Namespace\Action`, 모드 폴더 내 에셋 실재성). 외부 플러그인의 존재 여부와 무관하게 네임스페이스 미선언 시 독립적으로 경고를 생성합니다.
@@ -434,6 +434,34 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `onClick?: () => void`: 클릭 시 동작 (생략 시 기본 파일 선택 대화상자)
 - **반환값**: `{ container, labelEl, sublabelEl, iconEl, setLabel(label: string, sublabel?: string), dispose() }`
 - **특징**: 마우스 드래그 진입 시 테마 액센트 컬러로 점선 테두리가 활성화되며, 지정한 확장자 필터링을 거친 파일 배열을 콜백으로 전달합니다.
+
+#### `context.ui.createBadge(options)`
+- **매개변수**: `string | { text: string, variant?: 'accent' | 'muted' | 'success' | 'warning' | 'danger' | 'info', icon?: string, monospace?: boolean, className?: string }`
+- **반환값**: `{ element, setText(text), setVariant(variant), getElement(): HTMLElement }`
+- **특징**: 단축키(`VK_F4`), 조건문(`$arm == 0`), 플러그인 상태값 등을 고정폭(monospace) 폰트와 테마 배지로 표시합니다. 단순 텍스트(`createBadge('v1.0')`) 또는 옵션 객체를 전달할 수 있습니다.
+
+#### `context.ui.createCodeBlock(options)`
+- **매개변수**:
+  - `code: string`: 표시할 원본 코드 문자열
+  - `copyable?: boolean`: 원클릭 클립보드 복사 버튼 내장 여부 (기본값: `true`)
+  - `maxHeight?: number | string`: 최대 높이 (생략 시 무제한, 스크롤 지원)
+  - `wrap?: boolean`: 긴 라인 자동 줄바꿈 여부 (기본값: `false`)
+  - `className?: string`: 커스텀 CSS 클래스
+- **반환값**: `{ element, container, pre, getCode(): string, setCode(code: string), getElement(): HTMLElement }`
+- **특징**: INI 구문이나 스크립트 코드 스니펫을 테마 다크 배경과 가로 스크롤로 깔끔하게 렌더링하며, 우측 상단 '복사' 버튼 클릭 시 클립보드 복사 및 '복사됨 ✓' 상태 전환이 기본 지원됩니다.
+
+#### `context.ui.createListItem(options)`
+- **매개변수**:
+  - `title: string`: 아이템 메인 제목
+  - `subtitle?: string`: 부제목/설명
+  - `badge?: string | HTMLElement | BadgeOptions`: 우측 배지
+  - `actions?: HTMLElement[]`: 우측 액션 버튼들
+  - `selected?: boolean`: 초기 선택 하이라이트 여부 (기본값: `false`)
+  - `disabled?: boolean`: 비활성화 여부
+  - `className?: string`: 커스텀 CSS 클래스
+  - `onClick?: () => void`: 클릭 콜백
+- **반환값**: `{ element, setSelected(selected: boolean), isSelected(): boolean, setTitle(title: string), setSubtitle(sub?: string), setBadge(badge?), getElement(): HTMLElement }`
+- **특징**: 모딩 도구의 토글 키 목록, 메쉬 부품 목록, 드로우콜 목록, 템플릿 목록 등을 구현할 수 있는 고수준 리스트 아이템입니다. 마우스 호버, 선택 시 하이라이트 테두리, 제목/설명 2행 레이아웃을 기본 탑재합니다.
 
 #### `context.ui.createTable(options)`
 - **매개변수**:

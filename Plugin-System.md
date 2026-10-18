@@ -27,11 +27,11 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 | **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
 | **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
 | **커스텀 린트** | `default-plugins/custom-lint/` | `1.4.0` | 원본 3DMigoto ini에 없는 범용 XXMI 기본 규격 전담 (네임스페이스 선언/교차참조, 리소스 실재성 검사) | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
-| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.1` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
+| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.2` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.linter.registerDiagnosticFilter`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
 
-### 💡 모딩 문법 플러그인 역할 분담 원칙
-- **커스텀 린트 (`custom-lint`)**: 특정 게임이나 전용 라이브러리에 종속되지 않는 **순수 범용 XXMI 기본 문법**만을 전담합니다 (`namespace = ...`, `$\Namespace\Var`, `CommandList\Namespace\Action`, 모드 폴더 내 에셋 실재성).
-- **게임/라이브러리 전용 지원 플러그인 (예: `zzmi-support`)**: XXMI 기본 문법은 이미 에디터 코어와 커스텀 린트에서 충족된다고 가정하고, 해당 게임/라이브러리의 **특화 문법 및 템플릿**(`CommandList\ZZMI\...`, `Resource\ZZMI\...`, TTL 라이브러리의 `run = CommandList\TTL\Draw`, `$\TTL\alpha`, `Resource\TTL\TransparencyTex` 등)만을 전담하여 린터 확장 API(`context.linter`)를 통해 독립적으로 등록합니다.
+### 💡 모딩 문법 플러그인 역할 분담 및 사후 보정 원칙
+- **커스텀 린트 (`custom-lint`)**: 특정 게임이나 전용 라이브러리에 종속되지 않는 **순수 범용 XXMI 기본 문법**만을 전담합니다 (`namespace = ...`, `$\Namespace\Var`, `CommandList\Namespace\Action`, 모드 폴더 내 에셋 실재성). 외부 플러그인의 존재 여부와 무관하게 네임스페이스 미선언 시 독립적으로 경고를 생성합니다.
+- **게임/라이브러리 전용 지원 플러그인 (예: `zzmi-support`)**: 특정 게임/라이브러리의 **특화 문법 및 템플릿**(`CommandList\ZZMI\...`, `Resource\ZZMI\...`, TTL 라이브러리의 `run = CommandList\TTL\Draw`, `$\TTL\alpha`, `Resource\TTL\TransparencyTex` 등)만을 전담합니다. 커스텀 린트가 먼저 네임스페이스 경고를 생성하더라도, ZZMI 플러그인이 **사후 진단 필터링(`context.linter.registerDiagnosticFilter`)** 을 통해 해당 경고를 가로채어 문제없는 정상 코드로 보정함으로써, 플러그인 간 직접적인 코드 결합 없이도 완벽한 모듈식 독립성을 유지합니다.
 
 ---
 
@@ -750,6 +750,20 @@ context.storage.set('last_script', currentCode);
   ```typescript
   context.linter.registerAllowedUsedVariable(/^\\?ttl\\/i);
   context.linter.registerAllowedUsedResource(/^resource\\ttl\\/i);
+  ```
+
+- **`registerDiagnosticFilter(filter)`**:
+  - 린터 실행 파이프라인의 최종 단계에서 Monaco 진단 마커를 사후 필터링하는 함수를 등록합니다 (`(diag, ctx) => boolean`).
+  - 범용 린터(`custom-lint`)나 코어 린터가 먼저 발생시킨 경고 중, 특정 프레임워크나 라이브러리 표준(예: ZZMI의 TTL 투명도 라이브러리 구문 등)에 해당하는 경고를 가로채어 정상 코드로 보정(마커 억제)할 때 사용합니다.
+  - `false`를 반환하면 해당 마커가 제거되며, `true`를 반환하면 유지됩니다. 플러그인이 비활성화되면 자동으로 등록이 해제됩니다.
+  ```typescript
+  context.linter.registerDiagnosticFilter((diag, ctx) => {
+    const msg = diag.message || '';
+    // TTL 관련 네임스페이스 및 변수 경고를 문제없는 코드로 바로잡음
+    if (msg.includes("'TTL'") || msg.includes("'ttl'")) return false;
+    if (/\bttl[\\_]/i.test(msg) || /\$?\\?ttl\\/i.test(msg)) return false;
+    return true;
+  });
   ```
 
 ---

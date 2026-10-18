@@ -275,10 +275,19 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `onInsertCode?: (code: string) => void`: 코드 블록 내 '에디터에 삽입' 버튼 클릭 시 콜백
   - `onCopyCode?: (code: string) => void`: 코드 블록 내 '복사' 버튼 클릭 시 콜백
 #### `context.ui.createBadge(options)`
-- **매개변수**:
-  - `text: string`: 배지 텍스트
-  - `variant?: 'info' | 'success' | 'warn' | 'error' | 'neutral'`: 배지 색상 스타일 (기본 `neutral`)
-- **반환값**: `HTMLElement`
+- **매개변수**: `text: string` 또는 `{ text: string, variant?: 'accent' | 'muted' | 'success' | 'warning' | 'danger' | 'info', icon?: string, monospace?: boolean, title?: string, className?, style? }`
+- **반환값**: `BadgeInstance & HTMLElement` (`{ element, setText(text), getText(), setVariant(variant), getVariant() }`)
+- **특징**: 단축키(`VK_F4`), 조건문(`$arm == 0`), 파트 상태 등을 표시하는 인라인 배지 위젯입니다. 고정폭(monospace) 폰트와 테마 컬러가 자동 적용되며, HTMLElement로 직접 부모에 append하거나 동적 텍스트/스타일 제어가 가능합니다.
+
+#### `context.ui.createCodeBlock(options)`
+- **매개변수**: `code: string` 또는 `{ code: string, language?: string, copyable?: boolean, maxHeight?: number | string, wrap?: boolean, className?, style? }`
+- **반환값**: `CodeBlockInstance` (`{ element, container, pre, getCode(), setCode(code) }`)
+- **특징**: INI 코드나 결과 미리보기를 위한 전용 코드 블록 위젯입니다. 테마 다크 배경과 가로 스크롤, 우측 상단 '복사' 버튼이 기본 탑재되어 있습니다.
+
+#### `context.ui.createListItem(options)`
+- **매개변수**: `{ title: string, subtitle?: string, badge?: string | HTMLElement | BadgeOptions, selected?: boolean, disabled?: boolean, onClick?: () => void, actions?: HTMLElement[], className?, style? }`
+- **반환값**: `ListItemInstance` (`{ element, setSelected(bool), isSelected(), setTitle(t), setSubtitle(s), setBadge(b) }`)
+- **특징**: 토글 키 목록, 메쉬 부위 목록, 드로우콜 목록 등을 위한 표준 2행 리스트 아이템입니다. 마우스 호버, 선택 시 하이라이트 테두리, 우측 배지 및 클릭 이벤트를 기본 탑재합니다.
 
 #### `context.ui.createProgressBar(options?)`
 - **매개변수**:
@@ -479,6 +488,16 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `setValues(values: Partial<Record<string, any>>)`: 값 프로그래밍 방식 설정
   - `reset()`: 기본값으로 리셋
   - `validate(): boolean`: 유효성 검사
+
+### 💡 플러그인 UI 레이아웃 및 폼 반응형 표준 규칙 (코어 기본 탑재)
+1. **Flex & Split 계층의 높이 100% 자동 방어**:
+   - `createSplitView` 컨테이너 및 좌/우 패널(`firstPane`, `secondPane`), `createTabs` 패널 컨테이너는 코어 차원에서 `height: 100% !important; min-height: 0 !important; min-width: 0 !important; overflow: hidden !important; display: flex !important; flex-direction: column !important;`가 기본 강제됩니다.
+   - 스플릿 내부나 탭 내부에 `createScrollContainer`나 `createColumn`을 배치해도 높이를 잃지 않고 뷰포트에 맞추어 자연스럽게 스크롤바가 작동합니다.
+2. **모든 폼 컨트롤의 너비 100% 자동 반응 (`min-width: 0`)**:
+   - `createSelect`, `createInput`, `createNumberInput`, `createSearchInput` 등 모든 폼 위젯의 외곽 래퍼 및 내부 입력 엘리먼트에 `width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; text-overflow: ellipsis;`가 기본 내장됩니다.
+   - 좁은 스플릿 패널이나 `createRow` 내부에 배치해도 긴 텍스트로 인해 부모 너비를 뚫고 나가 옆 요소를 찌그러뜨리지 않습니다.
+3. **컴포넌트 외곽 마진 제로화 (Gap 기반 정렬 표준화)**:
+   - 모든 위젯은 기본적으로 `margin: 0`을 유지합니다. 요소 간 여백은 부모 컨테이너(`createColumn({ gap: 8 })`, `createRow({ gap: 6 })`)의 `gap` 속성에 의해서만 일관되게 제어되므로 패널 최상단 위젯의 불필요한 위쪽 들뜸 현상이 발생하지 않습니다.
 
 ---
 

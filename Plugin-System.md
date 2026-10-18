@@ -187,6 +187,18 @@ export default {
 
 Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 요소를 간결하게 생성합니다:
 
+> [!TIP]
+> **컴포넌트 최상위 엘리먼트 통일 표준 (`.element` 및 `.getElement()`, `context.ui.toElement`)**
+> * 모든 UI 빌더 컴포넌트(`createInput`, `createNumberInput`, `createSelect`, `createKeyInput`, `createSplitView`, `createScrollContainer`, `createCard` 등)는 **라벨을 포함한 최상위 DOM 요소를 항상 `.element` 속성 및 `.getElement()` 메서드로 통일 제공**합니다. (기존 `.row`, `.container`도 100% 하위 호환됩니다.)
+> * `createRow`, `createColumn`, `createGrid`, `createCard`, `createScrollContainer`, `createSplitView`, `createTabs`, `createCollapsible`의 `children`/`content` 배열에는 DOM 요소뿐만 아니라 **위젯 인스턴스 자체를 그대로 전달**할 수 있습니다. 코어가 `toElement()`를 통해 자동으로 최상위 엘리먼트를 언래핑하여 DOM에 부착합니다.
+
+> [!NOTE]
+> **표준 폼 유효성 검사 및 에러 피드백 API (`setError`, `clearError`, `hasError`)**
+> * 입력 컴포넌트(`createInput`, `createNumberInput`, `createSelect`, `createKeyInput`, `createSearchInput`, `createFilePicker`)는 모두 표준 에러 검증 메서드를 제공합니다:
+>   * `widget.setError('이미 존재하는 섹션명입니다.')`: 필드에 빨간색 테두리와 포커스 링, 하단 경고 메시지(`⚠️`)를 즉시 띄웁니다.
+>   * `widget.clearError()`: 에러 상태 및 메시지를 제거하고 원래 스타일로 복원합니다.
+>   * `widget.hasError()`: 현재 에러 상태인지 여부(`boolean`)를 확인합니다.
+
 #### `context.ui.createPanelHeader(title: string)`
 - **반환값**: `HTMLElement`
 - 패널 상단 표준 섹션 헤더를 생성합니다.
@@ -197,7 +209,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `options: Array<string | { value: string, label: string }>`: 선택 목록
   - `value?: string`: 초기 선택값
   - `onChange?: (value: string) => void`: 값 변경 콜백
-- **반환값**: `{ row, select, getValue(): string, setValue(val: string): void }`
+- **반환값**: `{ element, row, select, getValue(): string, setValue(val: string): void, setError(msg: string): void, clearError(): void, hasError(): boolean, getElement(): HTMLElement }`
 
 #### `context.ui.createInput(options)`
 - **매개변수**:
@@ -206,7 +218,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `placeholder?: string`: 플레이스홀더
   - `value?: string`: 초기 입력값
   - `onInput?: (value: string) => void`: 입력 콜백
-- **반환값**: `{ row, input, getValue(): string, setValue(val: string): void }`
+- **반환값**: `{ element, row, input, getValue(): string, setValue(val: string): void, setError(msg: string): void, clearError(): void, hasError(): boolean, getElement(): HTMLElement }`
 
 #### `context.ui.createCheckbox(options)`
 - **매개변수**:
@@ -392,8 +404,8 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `disabled?: boolean`: 비활성화 여부
   - `className?: string`: 커스텀 CSS 클래스
   - `onChange?: (value: number) => void`: 값 변경 콜백
-- **반환값**: `{ row, input, btnDec, btnInc, getValue(): number, setValue(val: number), setDisabled(disabled: boolean), focus() }`
-- **특징**: `[◀] [ 0.50 ] [▶]` 형태의 직관적인 좌우 증감 스텝퍼 버튼, 마우스 휠 스크롤 증감, 버튼 길게 누르기(Long Press) 연속 가속 증감, `min`/`max` 범위 및 `precision` 자릿수 자동 보정이 내장된 정밀 숫자 입력 위젯입니다.
+- **반환값**: `{ element, row, container, input, btnDec, btnInc, getValue(): number, setValue(val: number): void, setDisabled(disabled: boolean): void, focus(): void, setError(msg: string): void, clearError(): void, hasError(): boolean, getElement(): HTMLElement }`
+- **특징**: `[◀] [ 0.50 ] [▶]` 형태의 직관적인 좌우 증감 스텝퍼 버튼, 마우스 휠 스크롤 증감, 버튼 길게 누르기(Long Press) 연속 가속 증감, `min`/`max` 범위 및 `precision` 자릿수 자동 보정이 내장된 정밀 숫자 입력 위젯입니다. 라벨과 위젯 전체를 포함하는 최상위 `.element`를 제공하여 `createRow`나 `children`에 바로 넘길 수 있으며, `setError`를 통한 인라인 유효성 검사 경고를 지원합니다.
 
 #### `context.ui.attachTooltip(element, options)`
 - **매개변수**:
@@ -430,9 +442,9 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `value?: string`: 초기 키 바인딩 문자열 (예: `'no_modifiers alt VK_F4'`)
   - `placeholder?: string`: 플레이스홀더 (기본값: `'예: no_modifiers VK_F4'`)
   - `description?: string`: 하단 도움말 설명 문구
-  - `onChange?: (key: string) => void`: 키 값 변경 콜백
-- **반환값**: `{ row, input, getValue(): string, setValue(val: string): void }`
-- **특징**: 직접 텍스트 입력 외에도 내장된 **[⌨️ 감지]** 버튼을 통해 사용자가 키보드를 누르면 수식키(`Ctrl`, `Alt`, `Shift`)와 3DMigoto 가상 키(`VK_*`)를 실시간으로 자동 캡처하여 완성해 줍니다.
+  - `onChange?: (rawKey: string, details?: { raw: string, display: string, tokens: string[] }) => void`: 키 값 변경 콜백. 두 번째 인자로 UI 표시용 정제 문자열(`display`)과 토큰 배열을 함께 전달
+- **반환값**: `{ element, row, input, getValue(): string, setValue(val: string): void, getDisplayValue(): string, setError(msg: string): void, clearError(): void, hasError(): boolean, getElement(): HTMLElement }`
+- **특징**: 직접 텍스트 입력 외에도 내장된 **[⌨️ 감지]** 버튼을 통해 사용자가 키보드를 누르면 수식키(`Ctrl`, `Alt`, `Shift`)와 3DMigoto 가상 키(`VK_*`)를 실시간으로 자동 캡처하여 완성해 줍니다. `.getDisplayValue()`를 호출하면 부정키(`no_*`)가 제거된 깔끔한 화면 표시용 텍스트(`Alt + F4`)를 즉시 얻을 수 있으며, `setError`를 통한 인라인 유효성 피드백을 지원합니다.
 
 #### `context.ui.createCard(options)`
 - **매개변수**:
@@ -877,6 +889,36 @@ context.templates.registerTemplate({
 - **`context.ini.getKeyList(): VkKeyItem[]`**:
   - 3DMigoto 엔진에서 사용 가능한 전체 가상 키(`VK_*`) 목록(카테고리, 라벨, 코드)을 반환합니다.
 
+#### (12) `context.ini.formatDisplayKey(rawKey?: string, fallback?: string): string`
+- **매개변수**:
+  - `rawKey?: string`: 원시 3DMigoto 키 바인딩 문자열 (예: `'no_modifiers alt VK_F4'`)
+  - `fallback?: string`: 빈 값일 때 반환할 대체 문자열 (기본값: `''`)
+- **반환값**: 부정 키(`no_*`)를 제거하고 수식키를 대문자화하며 가상 키 명칭을 정제한 화면 표시용 문자열 (예: `'Alt + F4'`)
+
+#### (13) `context.ini.getSectionRaw(iniTextOrSectionName: string, sectionName?: string): string | null`
+- **매개변수**:
+  - 현재 활성 에디터에서 조회: `getSectionRaw(sectionName: string): string | null`
+  - 텍스트에서 직접 조회: `getSectionRaw(iniText: string, sectionName: string): string | null`
+- **반환값**: 헤더(`[SectionName]`)부터 다음 섹션 직전까지의 해당 섹션 원본 텍스트 블록 전체. `drawindexed = auto` 다중 호출이나 주석 순서, `if-endif` 조건 블록을 원본 그대로 보존할 때 사용합니다.
+
+#### (14) `context.ini.setSectionRaw(iniTextOrSectionName: string, sectionNameOrNewBlock: string, maybeNewBlock?: string): string`
+- **매개변수**:
+  - 현재 활성 에디터에 제자리 교체: `setSectionRaw(sectionName: string, newSectionBlock: string): void`
+  - 문자열 변환 반환: `setSectionRaw(iniText: string, sectionName: string, newSectionBlock: string): string`
+- **반환값**: 교체된 전체 INI 텍스트. 기존 섹션 위치(줄 번호)를 그대로 유지하면서 새 블록 내용으로 안전하게 치환합니다.
+
+#### (15) `context.ini.parseSectionLines(iniOrBlockText: string, sectionName?: string): IniSectionLine[] | null`
+- **매개변수**:
+  - 단일 섹션 원본 블록 파싱: `parseSectionLines(rawBlock: string): IniSectionLine[]`
+  - 전체 INI 텍스트에서 특정 섹션 파싱: `parseSectionLines(iniText: string, sectionName: string): IniSectionLine[] | null`
+  - 현재 활성 에디터에서 특정 섹션 파싱: `parseSectionLines(sectionName: string): IniSectionLine[] | null`
+- **반환값**: 줄 단위 분석 객체 배열 (`IniSectionLine[]`)
+  - `raw: string`: 원본 라인 텍스트
+  - `type: 'comment' | 'condition' | 'property' | 'other'`: 라인 성격
+  - `key?: string`, `value?: string`: 속성 줄인 경우 키와 값
+  - `isProperty?: boolean`: 키-값 속성 여부
+  - `conditionType?: 'if' | 'elif' | 'else' | 'endif'`: 조건문 라인 유형
+
 #### 활용 예제 (스마트 섹션 분석 및 병합)
 ```typescript
 // 1. 현재 열린 문서 파싱
@@ -905,6 +947,20 @@ context.ini.upsertSection('KeyToggleHair', {
   type: 'cycle',
   '$hair': '0, 1, 2',
 });
+
+// 4. UI 표시용 단축키 정제
+const badgeText = context.ini.formatDisplayKey('no_modifiers alt VK_F4'); // 'Alt + F4'
+
+// 5. 다중 drawindexed 및 조건문이 포함된 메쉬 섹션 원본 조작
+const rawSection = context.ini.getSectionRaw('TextureOverrideBody');
+if (rawSection) {
+  const lines = context.ini.parseSectionLines(rawSection);
+  const drawCalls = lines.filter(l => l.key?.toLowerCase() === 'drawindexed');
+  console.log('총 드로우 콜 수:', drawCalls.length);
+
+  // 원본 구조 보존 교체
+  context.ini.setSectionRaw('TextureOverrideBody', updatedBlock);
+}
 ```
 
 ---

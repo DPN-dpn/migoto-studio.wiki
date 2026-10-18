@@ -23,11 +23,11 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 
 | 플러그인 | 위치 | 버전 | 설명 | 활용 API |
 | :--- | :--- | :--- | :--- | :--- |
-| **Python Runner** | `default-plugins/python-runner/` | `1.3.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 (파일 선택기·배지 적용) | `context.ui` (createFilePicker, createBadge, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
+| **Python Runner** | `default-plugins/python-runner/` | `1.3.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 (공식 파일 선택기 `createFilePicker` 적용) | `context.ui` (createFilePicker, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
 | **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
-| **AI Assistant** | `default-plugins/ai-assistant/` | `1.3.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 (Tabs 탭 전환·배지 탑재) | `context.ini`, `context.ui` (createTabs, createBadge, createButtonRow, Card, registerMenuItem), `context.storage`, `context.fetch` |
+| **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
 | **커스텀 린트** | `default-plugins/custom-lint/` | `1.4.0` | 원본 3DMigoto ini에 없는 범용 XXMI 기본 규격 전담 (네임스페이스 선언/교차참조, 리소스 실재성 검사) | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
-| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.4.0` | ZZMI 전용 린트 규칙 및 좌측 사이드바 템플릿 탐색기(슬롯픽스, TTL 반투명 라이브러리 구문 실시간 미리보기·원클릭 에디터 삽입) | `context.ui.registerSidebarView`, `context.ui` (createListItem, createCodeBlock, createBadge, createButtonRow), `context.linter.registerDiagnosticFilter`, `context.templates.registerTemplate` |
+| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.2` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.linter.registerDiagnosticFilter`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
 
 ### 💡 모딩 문법 플러그인 역할 분담 및 사후 보정 원칙
 - **커스텀 린트 (`custom-lint`)**: 특정 게임이나 전용 라이브러리에 종속되지 않는 **순수 범용 XXMI 기본 문법**만을 전담합니다 (`namespace = ...`, `$\Namespace\Var`, `CommandList\Namespace\Action`, 모드 폴더 내 에셋 실재성). 외부 플러그인의 존재 여부와 무관하게 네임스페이스 미선언 시 독립적으로 경고를 생성합니다.

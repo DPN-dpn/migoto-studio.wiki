@@ -54,6 +54,6 @@
 - [작업자 신뢰(Trust) 및 폴더 관리](Workspace-Trust)
   - 루트 모드 폴더 열기, 보안 신뢰 모달, 권한 문제 해결
 - [플러그인 시스템 및 개발 가이드](Plugin-System)
-  - 내장 플러그인 안내, 외부 플러그인 추가, 플러그인 개발 명세
+  - 내장 플러그인 안내, 패키지 구조, [고수준 UI 빌더 API](Plugin-System#1-고수준-ui-빌더-api-contextui), [공식 API 전체 레퍼런스](Plugin-System#5-플러그인-공식-api-상세-레퍼런스-context)
 - [단축키 모음 (Shortcuts)](Keyboard-Shortcuts)
   - 전체 생산성 단축키 일람

@@ -4,6 +4,24 @@ Migoto Studio는 다양한 모딩 도구와 에셋 뷰어를 안전하게 추가
 
 ---
 
+## 📌 목차
+- [1. 아키텍처 및 철학](#1-아키텍처-및-철학)
+- [2. 기본 내장 플러그인 (공식 참조 예제)](#2-기본-내장-플러그인-공식-참조-예제)
+- [3. 플러그인 패키지 구조 및 매니페스트 (`plugin.json`)](#3-플러그인-패키지-구조-및-매니페스트-pluginjson)
+- [4. 플러그인 기본 작성법](#4-플러그인-기본-작성법)
+- [5. 플러그인 공식 API 상세 레퍼런스 (`context`)](#5-플러그인-공식-api-상세-레퍼런스-context)
+  - [**1) 고수준 UI 빌더 API (`context.ui`)**](#1-고수준-ui-빌더-api-contextui)
+  - [2) INI 문서 파싱 및 조작 API (`context.ini`)](#2-ini-문서-파싱-및-조작-api-contextini)
+  - [3) 에디터 제어 API (`context.editor`)](#3-에디터-제어-api-contexteditor)
+  - [4) 작업영역 및 파일 입출력 API (`context.workspace`)](#4-작업영역-및-파일-입출력-api-contextworkspace)
+  - [5) 문법 린터 확장 API (`context.linter`)](#5-문법-린터-확장-api-contextlinter)
+  - [6) 템플릿 등록 API (`context.templates`)](#6-템플릿-등록-api-contexttemplates)
+  - [7) 영구 저장소 (`context.storage`)](#7-영구-저장소-contextstorage)
+  - [8) 네트워크 요청 (`context.fetch`)](#8-네트워크-요청-contextfetch)
+  - [9) 시스템 프로세스 실행 (`context.system`)](#9-시스템-프로세스-실행-contextsystem)
+
+---
+
 ## 1. 아키텍처 및 철학
 
 - **코어 탈종속화 (Decoupled Core)**:

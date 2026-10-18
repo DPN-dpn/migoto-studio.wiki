@@ -456,7 +456,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
     - `placeholder?: string`: 안내 문구
     - `description?: string`: 필드 부가 설명
     - `options?: Array<string | { value: string, label: string }>`: `select` 유형 전용 목록
-    - `min?: number`, `max?: number`, `step?: number`: `number` 유형 범위
+    - `min?: number`, `max?: number`, `step?: number`, `precision?: number`, `integerOnly?: boolean`: `number` 유형 범위 및 정밀도 (좌우 증감 스텝퍼 버튼 기본 연동)
     - `required?: boolean`: 필수 입력 여부
   - `submitLabel?: string`: 제출 버튼 문구 (기본값: `'적용'`)
   - `showReset?: boolean`: 초기화 버튼 표시 여부

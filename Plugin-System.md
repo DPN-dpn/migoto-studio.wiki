@@ -288,7 +288,7 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
   - `storageKey?: string`: 사용자가 조절한 크기를 `localStorage`에 자동 영구 보존할 고유 키
   - `onResize?: (firstSize: number, secondSize: number) => void`: 크기 변경 콜백
 - **반환값**: `{ container, firstPane, secondPane, splitter, setSize(size), getSize(), reset(), dispose() }`
-- **특징**: 마우스 드래그를 통한 실시간 패널 크기 조절, 스플리터 더블 클릭 시 초기 크기 복원, 커스텀 테마 리사이저 바를 완벽 지원합니다. 각 패널(`firstPane`, `secondPane`)은 코어 차원에서 `display: flex; flex-direction: column; overflow: hidden; min-height: 0;`가 기본 보장되어 내부 스크롤 요소의 크기가 뷰포트에 맞게 정확히 구속됩니다.
+- **특징**: 마우스 드래그를 통한 실시간 패널 크기 조절, 스플리터 더블 클릭 시 초기 크기 복원, 커스텀 테마 리사이저 바를 완벽 지원합니다. 각 패널(`firstPane`, `secondPane`) 및 루트 컨테이너, 리사이저 바 모두 코어 차원에서 `display: flex; height: 100%; flex: 1 1 0%; align-items: stretch; overflow: hidden; min-height: 0;`가 기본 보장되어, 내부 내용물 분량에 관계없이 뷰포트나 탭 패널 전체 높이에 맞추어 완벽하게 늘어납니다.
 
 #### `context.ui.createRow(options)`
 - **매개변수**: `{ children?, gap?: number | string, align?: 'start'|'center'|'end'|'stretch', justify?: 'start'|'center'|'end'|'space-between', wrap?: boolean, className?, style? }`

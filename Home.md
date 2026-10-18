@@ -54,6 +54,8 @@
 - [작업자 신뢰(Trust) 및 폴더 관리](Workspace-Trust)
   - 루트 모드 폴더 열기, 보안 신뢰 모달, 권한 문제 해결
 - [플러그인 시스템 및 개발 가이드](Plugin-System)
-  - 내장 플러그인 안내, 패키지 구조, [고수준 UI 빌더 API](Plugin-System#1-고수준-ui-빌더-api-contextui), [공식 API 전체 레퍼런스](Plugin-System#5-플러그인-공식-api-상세-레퍼런스-context)
+  - 내장 플러그인 안내, 매니페스트(`plugin.json`), 모듈형 작성법 및 패키징
+  - [고수준 UI 빌더 가이드 (Plugin-UI-Builder)](Plugin-UI-Builder): 폼 컨트롤, 레이아웃, 대화상자/마법사 탭, 메뉴바 등록
+  - [코어 엔진 API 레퍼런스 (Plugin-API-Reference)](Plugin-API-Reference): INI 스마트 파싱/업서트, Monaco 에디터 및 인라인 Diff, 파일 I/O, 문법 린터
 - [단축키 모음 (Shortcuts)](Keyboard-Shortcuts)
   - 전체 생산성 단축키 일람

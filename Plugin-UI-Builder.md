@@ -1,0 +1,407 @@
+# 플러그인 UI 빌더 및 컴포넌트 가이드 (Plugin UI Builder)
+
+Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 않고도, 에디터의 고유 테마와 반응형 레이아웃에 완벽히 녹아드는 GUI를 선언적으로 구축할 수 있도록 강력한 **고수준 UI 빌더 API (`context.ui`)**를 제공합니다.
+
+---
+
+## 📌 목차
+1. [UI 빌더 아키텍처 및 표준 규칙](#1-ui-빌더-아키텍처-및-표준-규칙)
+   - [컴포넌트 최상위 엘리먼트 통일 표준](#컴포넌트-최상위-엘리먼트-통일-표준)
+   - [표준 폼 유효성 검사 및 에러 피드백 API](#표준-폼-유효성-검사-및-에러-피드백-api)
+   - [레이아웃 및 폼 반응형 표준 규칙](#레이아웃-및-폼-반응형-표준-규칙-코어-기본-탑재)
+2. [입력 및 폼 컨트롤](#2-입력-및-폼-컨트롤)
+   - [createInput (텍스트 입력)](#contextuicreateinputoptions)
+   - [createNumberInput (숫자 스텝퍼)](#contextuicreatenumberinputoptions)
+   - [createSelect (드롭다운)](#contextuicreateselectoptions)
+   - [createCheckbox (체크박스)](#contextuicreatecheckboxoptions)
+   - [createKeyInput (3DMigoto 키 바인딩)](#contextuicreatekeyinputoptions)
+   - [createFilePicker (파일 선택기)](#contextuicreatefilepickeroptions)
+   - [createSearchInput (검색창)](#contextuicreatesearchinputoptions)
+   - [createCodeEditor (미니 코드 에디터)](#contextuicreatecodeeditoroptions)
+3. [버튼 및 액션 바](#3-버튼-및-액션-바)
+   - [createButton (버튼)](#contextuicreatebuttonoptions)
+   - [createButtonRow (버튼 정렬 행)](#contextuicreatebuttonrowbuttons-htmlelement)
+4. [고수준 뷰어 및 데이터 표시 컴포넌트](#4-고수준-뷰어-및-데이터-표시-컴포넌트)
+   - [createBadge (상태 배지)](#contextuicreatebadgeoptions)
+   - [createCodeBlock (원클릭 복사형 코드 블록)](#contextuicreatecodeblockoptions)
+   - [createListItem (모딩 리스트 아이템)](#contextuicreatelistitemoptions)
+   - [createCard (컨테이너 카드)](#contextuicreatecardoptions)
+   - [createConsole (로그 콘솔)](#contextuicreateconsoleoptions)
+   - [createTable (데이터 테이블)](#contextuicreatetableoptions)
+   - [createDetails (접이식 상세)](#contextuicreatedetailsoptions)
+   - [createProgressBar (진행 바)](#contextuicreateprogressbaroptions)
+5. [레이아웃 및 컨테이너 컴포넌트](#5-레이아웃-및-컨테이너-컴포넌트)
+   - [createRow (가로 정렬)](#contextuicreaterowoptions)
+   - [createColumn (세로 정렬)](#contextuicreatecolumnoptions)
+   - [createGrid (반응형 그리드)](#contextuicreategridoptions)
+   - [createSplitView (분할 뷰)](#contextuicreatesplitviewoptions)
+   - [createTabs (탭 컨테이너)](#contextuicreatetabsoptions)
+   - [createCollapsible (아코디언)](#contextuicreatecollapsibleoptions)
+   - [createSegmentedControl (세그먼트 선택기)](#contextuicreatesegmentedcontroloptions)
+   - [createScrollContainer (스크롤 뷰)](#contextuicreatescrollcontaineroptions)
+   - [createDivider (구분선)](#contextuicreatedivideroptions)
+   - [createDropZone (드래그앤드롭 영역)](#contextuicreatedropzoneoptions)
+   - [attachTooltip (툴팁 부착)](#contextuiattachtooltipelement-options)
+6. [모달 다이얼로그 및 전용 작업 탭](#6-모달-다이얼로그-및-전용-작업-탭)
+   - [openTab (메인 에디터 전용 탭 열기)](#contextuiopentaboptions)
+   - [openFormTab (선언형 폼 탭 열기)](#contextuiopenformtaboptions)
+   - [openDiffTab (전용 Diff 비교 탭)](#contextuiopendifftaboptions)
+   - [openRestoreModal (백업 복원 모달)](#contextuiopenrestoremodaloptions)
+   - [openKeyBindingModal (키 바인딩 모달)](#contextuiopenkeybindingmodaloptions)
+   - [confirm / prompt / showToast](#대화상자-및-알림)
+7. [메뉴바 및 사이드바 통합 API](#7-메뉴바-및-사이드바-통합-api)
+   - [registerMenuItem (메뉴바 항목 등록)](#contextuiregistermenuitemoptions)
+   - [registerSidebarView (사이드바 패널 등록)](#contextuiregistersidebarviewoptions)
+   - [registerStatusBarItem (하단 상태바 항목 등록)](#contextuiregisterstatusbaritemoptions)
+
+---
+
+## 1. UI 빌더 아키텍처 및 표준 규칙
+
+### 컴포넌트 최상위 엘리먼트 통일 표준
+- 모든 UI 빌더 컴포넌트(`createInput`, `createNumberInput`, `createSelect`, `createKeyInput`, `createSplitView`, `createScrollContainer`, `createCard` 등)는 **라벨을 포함한 최상위 DOM 요소를 항상 `.element` 속성 및 `.getElement()` 메서드로 통일 제공**합니다.
+- `createRow`, `createColumn`, `createGrid`, `createCard`, `createScrollContainer`, `createSplitView`, `createTabs`, `createCollapsible`의 `children`/`content` 배열에는 DOM 요소뿐만 아니라 **위젯 인스턴스 자체를 그대로 전달**할 수 있습니다. 코어가 `context.ui.toElement()`를 통해 자동으로 최상위 엘리먼트를 언래핑하여 DOM에 부착합니다.
+
+### 표준 폼 유효성 검사 및 에러 피드백 API
+입력 컴포넌트(`createInput`, `createNumberInput`, `createSelect`, `createKeyInput`, `createSearchInput`, `createFilePicker`)는 모두 표준 에러 검증 메서드를 제공합니다:
+- `widget.setError('이미 존재하는 섹션명입니다.')`: 필드에 빨간색 테두리와 포커스 링, 하단 경고 메시지(`⚠️`)를 띄웁니다.
+- `widget.clearError()`: 에러 상태 및 메시지를 제거하고 원래 스타일로 복원합니다.
+- `widget.hasError()`: 현재 에러 상태인지 여부(`boolean`)를 확인합니다.
+
+### 레이아웃 및 폼 반응형 표준 규칙 (코어 기본 탑재)
+1. **Flex & Split 계층의 높이 100% 자동 방어**:
+   - `createSplitView` 컨테이너 및 좌/우 패널, `createTabs` 패널 컨테이너는 코어 차원에서 `height: 100% !important; min-height: 0 !important; overflow: hidden !important; display: flex !important; flex-direction: column !important;`가 기본 강제됩니다.
+   - 스플릿 내부나 탭 내부에 `createScrollContainer`나 `createColumn`을 배치해도 높이를 잃지 않고 뷰포트에 맞추어 자연스럽게 스크롤바가 작동합니다.
+2. **모든 폼 컨트롤의 너비 100% 자동 반응 (`min-width: 0`)**:
+   - `createSelect`, `createInput`, `createNumberInput`, `createSearchInput` 등 모든 폼 위젯의 외곽 래퍼 및 내부 입력 엘리먼트에 `width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; text-overflow: ellipsis;`가 기본 내장됩니다.
+3. **컴포넌트 외곽 마진 제로화 (Gap 기반 정렬 표준화)**:
+   - 모든 위젯은 기본적으로 `margin: 0`을 유지합니다. 요소 간 여백은 부모 컨테이너(`createColumn({ gap: 8 })`, `createRow({ gap: 6 })`)의 `gap` 속성에 의해서만 일관되게 제어됩니다.
+
+---
+
+## 2. 입력 및 폼 컨트롤
+
+#### `context.ui.createInput(options)`
+- **옵션**:
+  - `label?: string`: 폼 라벨
+  - `type?: string`: 인풋 타입 (기본 `'text'`, `'password'` 등)
+  - `placeholder?: string`: 플레이스홀더
+  - `value?: string`: 초기 입력값
+  - `onInput?: (value: string) => void`: 입력 콜백
+- **반환값**: `{ element, input, getValue(): string, setValue(val: string): void, setError(msg: string): void, clearError(): void, hasError(): boolean, getElement(): HTMLElement }`
+
+#### `context.ui.createNumberInput(options)`
+- **옵션**:
+  - `label?: string`: 폼 라벨
+  - `value?: number`: 초기 숫자 (기본 `0`)
+  - `min?: number`, `max?: number`, `step?: number`: 최소/최대/증감 단위
+  - `onChange?: (value: number) => void`: 값 변경 콜백
+- **반환값**: `{ element, input, getValue(): number, setValue(val: number): void, setError, clearError, hasError }`
+
+#### `context.ui.createSelect(options)`
+- **옵션**:
+  - `label?: string`: 폼 라벨
+  - `options: Array<string | { value: string, label: string }>`: 선택 목록
+  - `value?: string`: 초기 선택값
+  - `onChange?: (value: string) => void`: 값 변경 콜백
+- **반환값**: `{ element, select, getValue(): string, setValue(val: string): void, setError, clearError, hasError }`
+
+#### `context.ui.createCheckbox(options)`
+- **옵션**:
+  - `label: string`: 체크박스 라벨
+  - `checked?: boolean`: 초기 체크 상태
+  - `onChange?: (checked: boolean) => void`: 상태 변경 콜백
+- **반환값**: `{ element, checkbox, isChecked(): boolean, setChecked(c: boolean): void }`
+
+#### `context.ui.createKeyInput(options)`
+3DMigoto 가상 키와 수식키를 감지하는 전용 단축키 입력 필드입니다.
+- **옵션**:
+  - `label?: string`: 폼 라벨
+  - `value?: string`: 초기 키 문자열 (예: `'no_modifiers VK_F4'`)
+  - `onChange?: (rawKey: string, details: { raw: string, display: string, tokens: string[] }) => void`: 키 변경 콜백
+- **반환값**: `{ element, getValue(): string, getDisplayValue(): string, setValue(rawKey: string): void, setError, clearError, hasError }`
+
+#### `context.ui.createFilePicker(options)`
+- **옵션**:
+  - `label?: string`: 폼 라벨
+  - `value?: string`: 초기 파일 경로
+  - `placeholder?: string`: 안내 문구
+  - `filterExtensions?: string[]`: 선택 가능 확장자 (예: `['ini', 'txt']`)
+  - `onChange?: (path: string) => void`: 파일 선택 완료 콜백
+- **반환값**: `{ element, getValue(): string, setValue(path: string): void, setError, clearError, hasError }`
+
+#### `context.ui.createSearchInput(options)`
+- **옵션**:
+  - `placeholder?: string`: 검색 안내 텍스트
+  - `value?: string`: 초기 검색어
+  - `onSearch?: (query: string) => void`: 검색 실행 콜백
+  - `debounceMs?: number`: 디바운스 대기 시간 (기본 `200`ms)
+- **반환값**: `{ element, getValue(): string, setValue(query: string): void, clear(): void, focus(): void, setError, clearError, hasError }`
+
+#### `context.ui.createCodeEditor(options)`
+- **옵션**:
+  - `label?: string`: 에디터 상단 라벨
+  - `value?: string`: 초기 코드 내용
+  - `placeholder?: string`: 안내 문구
+  - `rows?: number`: 초기 행 수
+  - `onInput?: (value: string) => void`: 내용 변경 콜백
+- **반환값**: `{ element, container, textarea, getValue(): string, setValue(val: string): void }`
+
+---
+
+## 3. 버튼 및 액션 바
+
+#### `context.ui.createButton(options)`
+- **옵션**:
+  - `text: string`: 버튼 텍스트
+  - `variant?: 'primary' | 'secondary' | 'small' | 'danger'`: 버튼 스타일 (기본 `'secondary'`)
+  - `disabled?: boolean`: 비활성화 여부
+  - `onClick?: (e: MouseEvent) => void | Promise<void>`: 클릭 이벤트 핸들러
+- **반환값**: `HTMLButtonElement`
+
+#### `context.ui.createButtonRow(buttons: HTMLElement[])`
+- **반환값**: `HTMLElement`
+- 여러 버튼을 가로로 정렬하는 버튼 바 레이아웃 컨테이너를 생성합니다.
+
+---
+
+## 4. 고수준 뷰어 및 데이터 표시 컴포넌트
+
+#### `context.ui.createBadge(options)`
+상태나 태그를 나타내는 컴팩트 배지를 생성합니다.
+- **옵션**:
+  - `text: string`: 배지 텍스트
+  - `variant?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral'`: 테마 색상 (기본 `'primary'`)
+- **반환값**: `{ element, setText(text: string): void, setVariant(variant: string): void }`
+
+#### `context.ui.createCodeBlock(options)`
+모나코 서식 테마와 원클릭 복사 버튼이 내장된 프리셋 코드 뷰어입니다.
+- **옵션**:
+  - `code: string`: 표시할 코드 내용
+  - `language?: string`: 문법 언어 라벨 (기본 `'ini'`)
+- **반환값**: `{ element, setCode(code: string): void }`
+
+#### `context.ui.createListItem(options)`
+제목, 부제목, 상태 배지, 클릭 액션이 결합된 표준 모딩 리스트 아이템입니다.
+- **옵션**:
+  - `title: string`: 항목 제목
+  - `subtitle?: string`: 부제목 또는 설명
+  - `badge?: { text: string, variant?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral' }`: 상태 배지
+  - `actions?: HTMLElement[]`: 우측 추가 버튼/액션 목록
+  - `onClick?: () => void`: 아이템 클릭 콜백
+- **반환값**: `{ element, update(options): void }`
+
+#### `context.ui.createCard(options)`
+- **옵션**:
+  - `title?: string`: 카드 상단 제목
+  - `content?: HTMLElement | string`: 카드 본문 내용
+- **반환값**: `{ element, container, setTitle(title: string): void, setContent(content: HTMLElement | string): void }`
+
+#### `context.ui.createConsole(options)`
+- **옵션**:
+  - `title?: string`: 콘솔 제목
+  - `placeholder?: string`: 빈 상태 문구
+- **반환값**: `{ element, container, append(text: string): void, clear(): void, getText(): string }`
+
+#### `context.ui.createTable(options)`
+- **옵션**:
+  - `headers: string[]`: 테이블 컬럼 헤더 목록
+  - `rows: Array<Array<string | HTMLElement>>`: 데이터 행 배열
+- **반환값**: `{ element, table, setRows(rows): void, appendRow(row): void, clear(): void }`
+
+#### `context.ui.createDetails(options)`
+- **옵션**:
+  - `summary: string`: 요약 제목
+  - `content: HTMLElement | string`: 펼쳐질 내용
+  - `open?: boolean`: 초기 펼침 여부
+- **반환값**: `HTMLDetailsElement`
+
+#### `context.ui.createProgressBar(options?)`
+- **옵션**: `{ value?: number, max?: number, label?: string }`
+- **반환값**: `{ element, setValue(val: number): void, setMax(max: number): void, setLabel(text: string): void }`
+
+---
+
+## 5. 레이아웃 및 컨테이너 컴포넌트
+
+#### `context.ui.createRow(options)`
+- **옵션**: `{ gap?: number, align?: 'start' | 'center' | 'end', justify?: 'start' | 'center' | 'end' | 'between', children?: any[] }`
+- **반환값**: `{ element, append(...children: any[]): void, clear(): void }`
+
+#### `context.ui.createColumn(options)`
+- **옵션**: `{ gap?: number, align?: 'start' | 'center' | 'end' | 'stretch', children?: any[] }`
+- **반환값**: `{ element, append(...children: any[]): void, clear(): void }`
+
+#### `context.ui.createGrid(options)`
+- **옵션**: `{ columns?: number | string, gap?: number, children?: any[] }`
+- **반환값**: `{ element, append(...children: any[]): void, clear(): void }`
+
+#### `context.ui.createSplitView(options)`
+Flexbox 계층 붕괴가 100% 방어된 분할 뷰 컨테이너를 생성합니다.
+- **옵션**:
+  - `direction?: 'horizontal' | 'vertical'`: 분할 방향 (기본 `'horizontal'`)
+  - `initialRatio?: number`: 첫 번째 패널의 초기 비율 (0.0 ~ 1.0, 기본 `0.5`)
+  - `minSize?: number`: 최소 크기 (px, 기본 `100`)
+  - `firstPane?: any`: 첫 번째 패널 내용 (DOM 또는 위젯 객체)
+  - `secondPane?: any`: 두 번째 패널 내용 (DOM 또는 위젯 객체)
+- **반환값**: `{ element, container, firstPane: HTMLElement, secondPane: HTMLElement, setRatio(ratio: number): void }`
+
+#### `context.ui.createTabs(options)`
+- **옵션**:
+  - `tabs: Array<{ id: string, label: string, icon?: string, content: any }>`: 탭 정의 목록
+  - `activeId?: string`: 초기 활성 탭
+  - `onChange?: (tabId: string) => void`: 탭 변경 콜백
+- **반환값**: `{ element, container, switchTab(id: string): void, getActiveTab(): string }`
+
+#### `context.ui.createCollapsible(options)`
+- **옵션**:
+  - `title: string`: 헤더 제목
+  - `content: any`: 본문 내용 (DOM 또는 위젯 객체)
+  - `collapsed?: boolean`: 초기 접힘 여부 (기본 `false`)
+  - `onToggle?: (collapsed: boolean) => void`: 토글 콜백
+- **반환값**: `{ element, toggle(): void, expand(): void, collapse(): void, isCollapsed(): boolean }`
+
+#### `context.ui.createSegmentedControl(options)`
+- **옵션**:
+  - `options: Array<{ value: string, label: string, icon?: string }>`: 세그먼트 항목
+  - `value?: string`: 초기 선택값
+  - `onChange?: (value: string) => void`: 값 변경 콜백
+- **반환값**: `{ element, getValue(): string, setValue(val: string): void }`
+
+#### `context.ui.createScrollContainer(options)`
+- **옵션**: `{ maxHeight?: string, maxWidth?: string, children?: any[] }`
+- **반환값**: `{ element, container, append(...children: any[]): void, scrollToTop(): void }`
+
+#### `context.ui.createDivider(options?)`
+- **옵션**: `{ vertical?: boolean, margin?: number }`
+- **반환값**: `HTMLElement`
+
+#### `context.ui.createDropZone(options)`
+- **옵션**:
+  - `label?: string`: 드롭 안내 문구
+  - `onDrop: (files: File[]) => void`: 파일 드롭 콜백
+- **반환값**: `{ element, setLabel(text: string): void }`
+
+#### `context.ui.attachTooltip(element, options)`
+- **옵션**: `{ text: string, position?: 'top' | 'bottom' | 'left' | 'right' }`
+- **반환값**: `() => void` (툴팁 해제 클린업 함수)
+
+---
+
+## 6. 모달 다이얼로그 및 전용 작업 탭
+
+#### `context.ui.openTab(options)`
+메인 에디터 영역에 독립된 플러그인 탭을 생성하고 포커스합니다. 탭 전환 시 DOM 트리와 입력 상태가 영구 보존됩니다:
+```typescript
+const tab = context.ui.openTab({
+  id: 'my-custom-canvas',
+  title: '모드 캔버스',
+  icon: '🎮',
+  render(container) {
+    container.innerHTML = `<div style="padding: 20px;">커스텀 뷰</div>`;
+    return () => {
+      // 탭이 닫힐 때 정리
+    };
+  }
+});
+```
+
+#### `context.ui.openFormTab(options)`
+선언형 폼 스키마(`FormConfig`)를 기반으로 메인 에디터 영역에 완성형 GUI 폼 탭을 즉시 생성합니다:
+```typescript
+context.ui.openFormTab({
+  id: 'key-toggle-wizard',
+  title: '토글 키 설정',
+  icon: '🎛️',
+  form: {
+    title: '3DMigoto 토글 키 마법사',
+    fields: [
+      { id: 'section', type: 'text', label: '섹션 이름', default: 'KeyToggleDress' },
+      { id: 'key', type: 'key', label: '단축키', default: 'VK_F4' },
+      { id: 'mode', type: 'select', label: '토글 모드', options: ['cycle', 'hold'], default: 'cycle' },
+    ],
+    submitLabel: 'INI 문서에 적용',
+    onSubmit: (values) => {
+      context.ini.upsertSection(values.section, { key: values.key, type: values.mode });
+      context.ui.showToast('토글 섹션이 적용되었습니다.', 'info');
+    }
+  }
+});
+```
+
+#### `context.ui.openDiffTab(options)`
+대규모 코드 차이점을 좌우(Side-by-Side)로 비교할 수 있는 Monaco Diff 전용 탭을 엽니다:
+```typescript
+const diffTab = context.ui.openDiffTab({
+  title: '모드 전후 비교',
+  originalTitle: '수정 전 원본',
+  modifiedTitle: 'AI 추천 수정본',
+  originalText: beforeCode,
+  modifiedText: afterCode,
+  languageId: 'migoto',
+});
+```
+
+#### `context.ui.openRestoreModal(options)`
+플러그인이 생성해둔 자동 백업 내역을 열람하고 원클릭 복원할 수 있는 모달을 표시합니다:
+```typescript
+await context.ui.openRestoreModal({
+  file: currentFile,
+  onRestore: (backupContent) => {
+    context.editor.setText(backupContent);
+  }
+});
+```
+
+#### `context.ui.openKeyBindingModal(options)`
+키보드/마우스 입력을 실시간으로 감지하고 3단계 수식키 부정 조건을 설정할 수 있는 키 도우미 대화상자를 엽니다.
+
+#### 대화상자 및 알림
+- **`context.ui.confirm(title, message): Promise<boolean>`**: 확인/취소 팝업 대화상자
+- **`context.ui.prompt(title, message, defaultValue?): Promise<string | null>`**: 텍스트 입력 프롬프트 모달
+- **`context.ui.showToast(message, type?): void`**: 토스트 알림 출력 (`'info'` | `'warn'` | `'error'`)
+- **`context.ui.showModal(title, render)`**: 임의의 커스텀 모달 다이얼로그 팝업
+
+---
+
+## 7. 메뉴바 및 사이드바 통합 API
+
+#### `context.ui.registerMenuItem(options)`
+상단 메뉴바의 **[플러그인]** 메뉴에 항목을 등록합니다:
+- 플러그인이 메뉴 항목을 1개만 등록하면 직접 1단 메뉴 항목으로 추가됩니다.
+- 2개 이상 등록하면 플러그인 이름의 서브메뉴(▶)로 자동 번들링됩니다.
+```typescript
+context.ui.registerMenuItem({
+  label: '도구 열기…',
+  shortcut: 'Ctrl+Shift+Z',
+  action: () => openMyTool(context),
+});
+```
+
+#### `context.ui.registerSidebarView(options)`
+좌측 액티비티 바에 전용 탭 아이콘을 등록하고, 클릭 시 사이드바 패널을 표시합니다:
+```typescript
+context.ui.registerSidebarView({
+  id: 'my-sidebar-panel',
+  title: '내 도구 패널',
+  icon: 'MOD',
+  render(container) {
+    const header = context.ui.createPanelHeader('사이드바 도구');
+    container.append(header);
+    return () => {
+      // 패널 언마운트 정리
+    };
+  }
+});
+```
+
+#### `context.ui.registerStatusBarItem(options)`
+하단 상태표시줄에 클릭 가능한 상태 표시 위젯을 추가합니다 (`{ id, text, tooltip?, onClick? }`).
+
+---
+
+## 🔗 관련 문서
+- 📖 [플러그인 시스템 전체 가이드 (Plugin-System)](Plugin-System)
+- ⚙️ [코어 엔진 API 레퍼런스 (Plugin-API-Reference)](Plugin-API-Reference)
+- 🤖 [외부 AI 플러그인 제작 지침서 (docs/AGENTS.md)](https://github.com/DPN-dpn/migoto-studio/blob/main/docs/AGENTS.md)
+

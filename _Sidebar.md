@@ -6,8 +6,8 @@
 - [파일 비교(Diff) 뷰어 가이드](Diff-Viewer-Guide)
 - [작업자 신뢰(Trust) 및 폴더 관리](Workspace-Trust)
 - [플러그인 시스템 및 개발 가이드](Plugin-System)
-  - [UI 빌더 API 레퍼런스](Plugin-System#1-고수준-ui-빌더-api-contextui)
-  - [공식 API 전체 레퍼런스](Plugin-System#5-플러그인-공식-api-상세-레퍼런스-context)
+  - [고수준 UI 빌더 가이드](Plugin-UI-Builder)
+  - [코어 엔진 API 레퍼런스](Plugin-API-Reference)
 - [단축키 모음 (Shortcuts)](Keyboard-Shortcuts)
 
 ---

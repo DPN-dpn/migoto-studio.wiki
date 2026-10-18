@@ -653,16 +653,15 @@ Migoto Studio 내장 스타일 체계와 연동되어 일관된 디자인의 UI 
     }
   });
   ```
-- **`proposeChanges(newText, options)` (추천 ⭐)**:
-  - 현재 열린 에디터 문서에 변경 사항을 즉시 반영하지 않고, **VS Code 스타일의 인라인 검토(Inline Diff Review)** 모드를 활성화합니다.
-  - **상단 스티키 바**: 파일 전체의 변경 개수 배지와 함께 **[✓ 모두 수락 (Ctrl+Enter)]** / **[✕ 모두 되돌리기 (Esc)]** 버튼이 고정 표시되어 일괄 확정/취소가 가능합니다.
-  - **인라인 변경 블록 액션**: 삭제된 줄(빨간색 취소선)과 추가된 줄(초록색) 바로 위에 컴팩트한 `변경 #N [✓ 수락] [✕ 되돌리기]` 바가 제공되어 블록별 개별 적용/되돌리기가 가능합니다.
-  - 사용자가 확정하거나 취소할 때까지 대기한 후 `{ accepted: boolean }` 결과를 비동기로 반환합니다.
+- **`proposeChanges(newText)` (추천 ⭐)**:
+  - 현재 문서에 변경 사항을 즉시 덮어쓰지 않고, 에디터 내에서 추가/삭제된 줄을 대조 검토할 수 있는 인라인 Diff 모드를 실행합니다.
+  - 상단 툴바(전체 수락/되돌리기) 및 변경 줄의 블록별 버튼으로 사용자가 수락하거나 취소할 수 있습니다.
+  - 사용자의 확정/취소 결과를 `{ accepted: boolean }`으로 비동기 반환합니다.
   ```typescript
   const result = await context.editor.proposeChanges(modifiedIni);
 
   if (result.accepted) {
-    context.ui.showToast('변경사항이 정식 반영되었습니다.', 'info');
+    context.ui.showToast('변경사항이 반영되었습니다.', 'info');
   } else {
     context.ui.showToast('변경이 취소되고 원래 코드로 복원되었습니다.', 'warn');
   }

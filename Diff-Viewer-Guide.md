@@ -57,9 +57,28 @@ Diff 뷰어는 Monaco 기반의 양방향 분할 화면을 제공합니다:
 
 ---
 
-## 6. 플러그인 개발자용 API (`context.ui.openDiffTab`)
+## 6. 플러그인 개발자용 API
 
-플러그인 개발자는 자체 생성한 코드나 원본/수정본 텍스트를 나란히 비교할 수 있는 Monaco Diff 탭을 직접 열 수 있습니다.
+플러그인 개발자는 상황에 맞춰 두 가지 비교 방식을 활용할 수 있습니다:
+
+### ① 에디터 인라인 검토 API (`context.editor.proposeChanges`) — 추천 ⭐
+작업 중인 탭을 벗어나지 않고, 현재 편집 화면 내에서 삭제된 줄(빨간색 취소선)과 추가된 줄(초록색)을 인라인으로 표시하며 상단 플로팅 툴바에서 **[✓ 수락 (Ctrl+Enter)]** 또는 **[✕ 되돌리기 (Esc)]**로 즉시 확정/취소할 수 있습니다.
+
+```typescript
+const result = await context.editor.proposeChanges(newText, {
+  title: '토글 키 변경 제안',
+  description: 'NumPad1 → F5 키로 교체',
+});
+
+if (result.accepted) {
+  context.ui.showToast('변경사항이 성공적으로 적용되었습니다.', 'info');
+} else {
+  context.ui.showToast('변경이 취소되고 이전 코드로 복원되었습니다.', 'warn');
+}
+```
+
+### ② 독립 Diff 탭 API (`context.ui.openDiffTab`)
+대규모 리팩터링이나 별도 탭에서 좌우(Side-by-Side)로 긴 원본/수정본을 대조하고자 할 때 Monaco Diff 전용 탭을 엽니다.
 
 ```typescript
 const diffTab = context.ui.openDiffTab({
@@ -75,3 +94,4 @@ const diffTab = context.ui.openDiffTab({
 // diffTab.focus();
 // diffTab.close();
 ```
+

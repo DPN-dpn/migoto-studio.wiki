@@ -62,13 +62,13 @@ Diff 뷰어는 Monaco 기반의 양방향 분할 화면을 제공합니다:
 플러그인 개발자는 상황에 맞춰 두 가지 비교 방식을 활용할 수 있습니다:
 
 ### ① 에디터 인라인 검토 API (`context.editor.proposeChanges`) — 추천 ⭐
-작업 중인 탭을 벗어나지 않고, 현재 편집 화면 내에서 삭제된 줄(빨간색 취소선)과 추가된 줄(초록색)을 인라인으로 표시하며 상단 플로팅 툴바에서 **[✓ 수락 (Ctrl+Enter)]** 또는 **[✕ 되돌리기 (Esc)]**로 즉시 확정/취소할 수 있습니다.
+작업 중인 탭을 벗어나지 않고, 현재 편집 화면 내에서 삭제된 줄(빨간색 취소선)과 추가된 줄(초록색)을 인라인으로 표시합니다 (VS Code 스타일):
+
+- **에디터 상단 스티키 바**: 파일 전체의 변경 개수 배지와 함께 **[✓ 모두 수락 (Ctrl+Enter)]** / **[✕ 모두 되돌리기 (Esc)]** 버튼이 고정 표시되어 일괄 처리가 가능합니다.
+- **인라인 변경 블록 액션**: 각 변경 블록(Hunk) 바로 위에 **[✓ 수락]** / **[✕ 되돌리기]** 버튼이 함께 제공되어 블록별 개별 적용/되돌리기가 가능합니다.
 
 ```typescript
-const result = await context.editor.proposeChanges(newText, {
-  title: '토글 키 변경 제안',
-  description: 'NumPad1 → F5 키로 교체',
-});
+const result = await context.editor.proposeChanges(newText);
 
 if (result.accepted) {
   context.ui.showToast('변경사항이 성공적으로 적용되었습니다.', 'info');

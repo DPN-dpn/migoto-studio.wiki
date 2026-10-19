@@ -115,6 +115,11 @@ if (result.accepted) {
 - `readBinaryFile(path)`: 대상 바이너리 파일 바이트 배열을 읽어 반환 (`Promise<Uint8Array>`)
 - `writeBinaryFile(path, bytes)`: 바이너리 파일(이미지, 3D 버퍼 등)을 저장하거나 새로 생성 (`Promise<void>`)
 - `readDirectory(dirPath?)`: 특정 폴더 또는 작업영역 전체의 디렉터리 항목 목록(`DirEntry[]`)을 트리로 읽어옵니다.
+  - 기본적으로 최대 8단계(`maxDepth: 8`)까지 하위 디렉터리 및 파일을 `children` 트리로 한 번에 재귀 수집하여 반환합니다.
+  - 항목 객체는 `isDir`과 `isDirectory` 속성을 모두 제공하여 하위 호환성을 완벽하게 보장합니다.
+- `findFiles(globPattern, options?)`: glob 패턴(예: `'**/*.ini'`, `'textures/**/*.dds'`, `'*.buf'`)을 기준으로 대상 워크스페이스 내 파일 경로 목록(`string[]`)을 고속으로 검색하여 반환합니다.
+  - `options.cwd?: string`: 탐색 기준 루트 디렉터리 (생략 시 현재 활성 모드 폴더)
+  - `options.maxResults?: number`: 반환할 최대 결과 파일 개수
 - `pickFile(options?)`: 사용자가 시스템 파일 대화창에서 파일을 선택할 수 있도록 트리거합니다 (`Promise<string | null>`).
 - `showInFolder(path)`: 운영체제 파일 탐색기에서 해당 파일의 위치를 강조 표시하여 엽니다.
 - `createBackup(file, label?)`: 안전을 위해 현재 파일의 사본 백업을 생성합니다.

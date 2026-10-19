@@ -480,6 +480,10 @@ const subWin = context.ui.openSubWindow({
 // subWin.setTitle('새로운 타이틀');
 // subWin.resize(800, 600);
 // subWin.setFocusMode('alwaysOnTop');
+// subWin.setInitialData({ folder: newFolder }); // 초기 데이터 동적 갱신 (PiP 분리 시 전달 및 열려있는 OS 창 실시간 갱신)
+// subWin.postMessage({ type: 'SYNC', data }); // 서브윈도우/독립 OS 창으로 실시간 메시지 전송
+// const unlisten = subWin.onMessage((msg) => { ... }); // 메시지 수신 리스너 등록
+// await subWin.togglePopout(); // 별도 OS 윈도우(PiP) 팝아웃 토글
 // subWin.close();
 ```
 

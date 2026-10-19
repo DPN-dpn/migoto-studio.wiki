@@ -45,7 +45,8 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
 6. [모달 다이얼로그 및 전용 작업 탭](#6-모달-다이얼로그-및-전용-작업-탭)
    - [openTab (메인 에디터 전용 탭 열기)](#contextuiopentaboptions)
    - [openFormTab (선언형 폼 탭 열기)](#contextuiopenformtaboptions)
-   - [openSubWindow (독립 서브 윈도우 띄우기)](#contextuiopensubwindowoptions)
+   - [openSubWindow (독립 서브 윈도우 띄우기 & PiP OS 분리)](#contextuiopensubwindowoptions)
+   - [openNativeWindow (순수 독립 OS 윈도우 띄우기)](#contextuiopennativewindowoptions)
    - [openDiffTab (전용 Diff 비교 탭)](#contextuiopendifftaboptions)
    - [openRestoreModal (백업 복원 모달)](#contextuiopenrestoremodaloptions)
    - [openKeyBindingModal (키 바인딩 모달)](#contextuiopenkeybindingmodaloptions)
@@ -403,6 +404,60 @@ const subWin = context.ui.openSubWindow({
 - **`'alwaysOnTop'` (항상 맨 위)**: 다른 외부 프로그램이나 게임 창보다 화면 최상단에 계속 유지됩니다. 실시간 단축키 가이드 및 오버라이드 모니터링에 적합합니다.
 - **`'parentLinked'` (에디터 연동 - 기본값)**: 평소에는 다른 창 뒤로 갈 수 있지만, 메인 Migoto Studio 에디터를 클릭하거나 포커스하면 **서브창이 자동으로 메인 창과 함께 맨 위로 올라옵니다.**
 - **`'independent'` (독립 창)**: 메인 에디터와 완전히 독립된 창으로 동작합니다. 듀얼 모니터 환경에서 다른 모니터로 이동시켜 작업하기에 최적입니다.
+
+##### PiP 별도 OS 윈도우 분리 & 우하단 복원 칩 전환
+- **원클릭 데스크톱 OS 창 분리**: 서브창 상단 컨트롤러의 **PiP 버튼**(`⧉`)을 클릭하면 즉시 메인 에디터와 완전히 독립된 OS 윈도우(`WebviewWindow`)로 분리됩니다.
+- **메인 화면 자동 숨김 & 우하단 복원 칩**: 분리 즉시 메인 화면의 큰 창은 숨겨지고, 우측 하단 도킹 바에 `⧉ 서브창 이름 (내장 창으로 복원 ↩)` 칩만 남아 화면을 가리지 않습니다. 칩을 누르면 언제든 본래 내장 창으로 즉시 복귀합니다.
+- **내장 창과 별도 OS 창 듀얼 렌더링 패턴 (권장)**:
+  `entry: 'subwindow.js'`를 옵션으로 지정하고, 해당 파일에 `export default async function(context)`를 구현하면 내장 창과 독립 창 양쪽에서 동일한 UI 렌더링 로직을 공유할 수 있습니다:
+
+```javascript
+// subwindow.js
+function renderViewer(container, context) {
+  // 공통 UI 구성 코드
+}
+
+// 별도 OS 창으로 떴을 때 실행
+export default async function(context) {
+  renderViewer(context.container, context);
+}
+
+// 내장 창으로 떴을 때 실행
+export async function openViewer(context) {
+  context.ui.openSubWindow({
+    id: 'my-viewer',
+    title: '🧊 3D 뷰어',
+    entry: 'subwindow.js',
+    render(container, handle) {
+      renderViewer(container, context);
+    }
+  });
+}
+```
+
+---
+
+#### `context.ui.openNativeWindow(options)`
+서브 윈도우를 거치지 않고, 처음부터 메인 창과 분리된 순수 독립 OS 창을 열 때 사용합니다:
+
+```typescript
+const nativeWin = await context.ui.openNativeWindow({
+  id: 'my-native-tool',
+  title: '독립 OS 윈도우 도구',
+  width: 900,
+  height: 600,
+  entry: 'subwindow.js', // 독립 창 실행 엔트리 스크립트
+  initialData: { folder: '...' },
+});
+
+// 메인 창 ➔ 독립 창 실시간 메시지 전송
+nativeWin.postMessage({ type: 'SYNC', time: Date.now() });
+
+// 독립 창 ➔ 메인 창 메시지 수신
+nativeWin.onMessage((msg) => {
+  console.log('수신:', msg);
+});
+```
 
 ---
 

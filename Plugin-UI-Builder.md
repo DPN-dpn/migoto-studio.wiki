@@ -12,7 +12,7 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
 2. [입력 및 폼 컨트롤](#2-입력-및-폼-컨트롤)
    - [createInput (텍스트 입력)](#contextuicreateinputoptions)
    - [createNumberInput (숫자 스텝퍼)](#contextuicreatenumberinputoptions)
-   - [createSelect (드롭다운)](#contextuicreateselectoptions)
+   - [createSelect (드롭다운 & 컴팩트 모드)](#contextuicreateselectoptions)
    - [createCheckbox (체크박스)](#contextuicreatecheckboxoptions)
    - [createKeyInput (3DMigoto 키 바인딩)](#contextuicreatekeyinputoptions)
    - [createFilePicker (파일 선택기)](#contextuicreatefilepickeroptions)
@@ -20,6 +20,7 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
    - [createCodeEditor (미니 코드 에디터)](#contextuicreatecodeeditoroptions)
 3. [버튼 및 액션 바](#3-버튼-및-액션-바)
    - [createButton (버튼)](#contextuicreatebuttonoptions)
+   - [createToggleButton (상태 토글 버튼)](#contextuicreatetogglebuttonoptions)
    - [createButtonRow (버튼 정렬 행)](#contextuicreatebuttonrowbuttons-htmlelement)
 4. [고수준 뷰어 및 데이터 표시 컴포넌트](#4-고수준-뷰어-및-데이터-표시-컴포넌트)
    - [createBadge (상태 배지)](#contextuicreatebadgeoptions)
@@ -31,6 +32,8 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
    - [createDetails (접이식 상세)](#contextuicreatedetailsoptions)
    - [createProgressBar (진행 바)](#contextuicreateprogressbaroptions)
 5. [레이아웃 및 컨테이너 컴포넌트](#5-레이아웃-및-컨테이너-컴포넌트)
+   - [createToolbar (상단 툴바 / 액션 바)](#contextuicreatetoolbaroptions)
+   - [createStatusBar (하단 상태 표시줄)](#contextuicreatestatusbaroptions)
    - [createRow (가로 정렬)](#contextuicreaterowoptions)
    - [createColumn (세로 정렬)](#contextuicreatecolumnoptions)
    - [createGrid (반응형 그리드)](#contextuicreategridoptions)
@@ -102,11 +105,27 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
 
 #### `context.ui.createSelect(options)`
 - **옵션**:
-  - `label?: string`: 폼 라벨
+  - `label?: string`: 폼 라벨 (기본 폼 모드에서는 상단 라벨, 컴팩트 모드에서는 인라인 라벨)
   - `options: Array<string | { value: string, label: string }>`: 선택 목록
   - `value?: string`: 초기 선택값
+  - `variant?: 'default' | 'compact'`: 컴팩트 모드 여부 (`'compact'` 지정 시 툴바 등에 최적화된 작은 크기와 인라인 배치)
+  - `inline?: boolean`: 한 줄 인라인 배치 강제 여부 (`true` 시 `variant: 'compact'`와 동일)
+  - `prefix?: string`: 선택창 앞쪽에 붙는 작은 배지/태그 텍스트 (예: `'위'`, `'앞'`, `'축'`)
+  - `title?: string`: 마우스 오버 툴팁 안내 문구
+  - `disabled?: boolean`: 비활성화 여부
   - `onChange?: (value: string) => void`: 값 변경 콜백
-- **반환값**: `{ element, select, getValue(): string, setValue(val: string): void, setError, clearError, hasError }`
+- **반환값**: `{ element, row, select, getValue(): string, setValue(val: string): void, setOptions(opts, selected?): void, setDisabled(d): void, setError, clearError, hasError, getElement(): HTMLElement }`
+
+```typescript
+// 툴바 전용 인라인 / 컴팩트 셀렉트 예시
+const axisSelect = context.ui.createSelect({
+  variant: 'compact',
+  prefix: '위', // 앞쪽에 붙는 작은 태그
+  options: ['+Y (기본)', '-Y', '+Z (Z-Up)', '-Z'],
+  value: '+Y (기본)',
+  onChange: (val) => viewer.setOrientation(val),
+});
+```
 
 #### `context.ui.createCheckbox(options)`
 - **옵션**:
@@ -161,9 +180,32 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
   - `onClick?: (e: MouseEvent) => void | Promise<void>`: 클릭 이벤트 핸들러
 - **반환값**: `HTMLButtonElement`
 
-#### `context.ui.createButtonRow(buttons: HTMLElement[])`
+#### `context.ui.createToggleButton(options)`
+클릭 시 켜짐/꺼짐(Active) 상태가 전환되는 상태 토글 버튼을 생성합니다. 3D 뷰어의 와이어프레임 토글, 그리드 토글, 자동 회전 버튼 등 상태를 시각적으로 기억해야 하는 컨트롤에 최적입니다.
+- **옵션**:
+  - `text?: string`: 버튼 텍스트
+  - `icon?: string`: 버튼 아이콘 (예: `'📐'`, `'▦'`, `'🔄'`)
+  - `active?: boolean`: 초기 활성 상태 여부 (기본 `false`)
+  - `title?: string`: 툴팁 설명
+  - `variant?: 'default' | 'small' | 'accent'`: 버튼 크기 및 스타일
+  - `disabled?: boolean`: 비활성화 여부
+  - `onChange?: (isActive: boolean) => void`: 상태 토글 시 호출되는 콜백
+- **반환값**: `{ element, button, getElement(): HTMLElement, isActive(): boolean, setActive(active: boolean, triggerOnChange?: boolean): void, setText(t): void, setIcon(i): void, setDisabled(d): void }`
+
+```typescript
+const btnWireframe = context.ui.createToggleButton({
+  text: '와이어프레임',
+  icon: '📐',
+  active: false,
+  onChange: (isActive) => viewer.setWireframe(isActive),
+});
+// btnWireframe.setActive(true); // 코드로 활성화
+// btnWireframe.isActive();      // 현재 상태 확인
+```
+
+#### `context.ui.createButtonRow(buttons: (HTMLElement | any)[])`
 - **반환값**: `HTMLElement`
-- 여러 버튼을 가로로 정렬하는 버튼 바 레이아웃 컨테이너를 생성합니다.
+- 여러 버튼 및 위젯을 가로로 정렬하는 버튼 바 레이아웃 컨테이너를 생성합니다. 위젯 객체를 전달해도 자동 언래핑됩니다.
 
 ---
 
@@ -225,6 +267,47 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
 ---
 
 ## 5. 레이아웃 및 컨테이너 컴포넌트
+
+#### `context.ui.createToolbar(options)`
+서브창, 뷰어, 에디터 패널 상단에 좌측 그룹, 중앙 제어부, 우측 액션 버튼들을 한 줄로 정렬할 수 있는 전용 툴바 컨테이너입니다.
+- **옵션**:
+  - `left?: (HTMLElement | any)[]`: 좌측 배치 위젯 목록
+  - `center?: (HTMLElement | any)[]`: 중앙 배치 컨트롤 목록
+  - `right?: (HTMLElement | any)[]`: 우측 배치 액션 버튼 목록
+  - `className?: string`, `style?: Record<string, string>`
+- **반환값**: `{ element, leftContainer, centerContainer, rightContainer, appendLeft(...items), appendCenter(...items), appendRight(...items), clearLeft(), clearCenter(), clearRight(), getElement(): HTMLElement }`
+
+```typescript
+const toolbar = context.ui.createToolbar({
+  left: [titleSpan, statusBadge],
+  center: [axisUpSelect, axisForwardSelect],
+  right: [btnWireframe, btnGrid, btnAutoRotate, btnResetCam, btnReload],
+});
+```
+
+#### `context.ui.createStatusBar(options)`
+하단에 실시간 수치(버텍스, 삼각형, 활성 파츠 수 등)와 상태 메시지를 표시하고, 60fps 고속으로 값을 갱신할 수 있는 상태 표시줄 컨테이너입니다.
+- **옵션**:
+  - `items?: StatusBarItemDef[]`: 좌측 표시 항목 배열 (`{ id, label, value?, icon?, tooltip?, onClick? }`)
+  - `rightItems?: StatusBarItemDef[]`: 우측 고정 항목 배열
+  - `className?: string`, `style?: Record<string, string>`
+- **반환값**: `{ element, setValue(id, value): void, setLabel(id, label): void, setItemVisible(id, visible): void, getItemValue(id), addItem(item, pos?): void, removeItem(id): void, getElement(): HTMLElement }`
+
+```typescript
+const statusbar = context.ui.createStatusBar({
+  items: [
+    { id: 'vertex', label: '버텍스', value: '70,511' },
+    { id: 'tris', label: '삼각형', value: '35,000' },
+    { id: 'parts', label: '파츠 수', value: '12' },
+  ],
+  rightItems: [
+    { id: 'file', label: '모드 파일', value: 'RoxyOG.ini' },
+  ],
+});
+
+// 실시간 초고속 값 갱신 (60fps DOM 부하 없음)
+statusbar.setValue('tris', '42,000 / 70,000');
+```
 
 #### `context.ui.createRow(options)`
 - **옵션**: `{ gap?: number, align?: 'start' | 'center' | 'end', justify?: 'start' | 'center' | 'end' | 'between', children?: any[] }`

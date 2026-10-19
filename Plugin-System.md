@@ -226,7 +226,7 @@ INI 파일 분석/수정, Monaco 에디터 조작, 파일 시스템 I/O, 문법 
 - **주요 수록 내용**:
   - **`context.ini`**: 주석과 포맷을 100% 보존하는 스마트 섹션 업서트(`upsertSection`), 병합(`merge`), 변수 추출(`getVariables`), 섹션 목록(`getSectionNames`), Raw 섹션 조작(`getSectionRaw`, `setSectionRaw`, `parseSectionLines`)
   - **`context.editor`**: Monaco 히스토리(`Ctrl+Z`)를 보존하는 `setText`, `insertText`, `replaceSelection`, 그리고 **인라인 Diff 제안 기능(`proposeChanges`)**
-  - **`context.workspace`**: 작업영역 폴더/파일 읽기·쓰기(`readFile`, `writeFile`, `readDirectory`, `exists`), 사용자 파일 선택기(`pickFile`)
+  - **`context.workspace`**: 작업영역 폴더/파일 읽기·쓰기(`readFile`, `writeFile`, `readDirectory`, `findFiles`), 작업 폴더 실시간 감지(`onDidChangeActiveFolder`), 사용자 파일 선택기(`pickFile`)
   - **`context.linter`**: XXMI/ZZMI 커스텀 문법 검사기 등록(`registerRule`), 허용 변수/리소스 등록(`registerAllowedVariable`, `registerAllowedResource`), 사후 진단 필터(`registerDiagnosticFilter`)
   - **`context.templates`**: 신규 파일 스니펫 및 템플릿 등록(`registerTemplate`)
   - **`context.storage`**: 플러그인별 독립 격리 Key-Value 영구 저장소(`get`, `set`, `delete`, `clear`)

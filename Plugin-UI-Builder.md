@@ -519,8 +519,15 @@ export async function openViewer(context) {
     id: 'my-viewer',
     title: '🧊 3D 뷰어',
     entry: 'subwindow.js',
+    initialData: { folder: context.workspace.getCurrentFolder() },
     render(container, handle) {
       renderViewer(container, context);
+
+      // 모드 폴더 변경 시 서브창 initialData 및 분리된 OS 창 실시간 갱신
+      context.workspace.onDidChangeActiveFolder((newFolder) => {
+        handle.setInitialData({ folder: newFolder });
+        handle.postMessage({ type: 'CHANGE_FOLDER', folder: newFolder });
+      });
     }
   });
 }

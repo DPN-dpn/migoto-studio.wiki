@@ -17,9 +17,11 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
    - [createKeyInput (3DMigoto 키 바인딩)](#contextuicreatekeyinputoptions)
    - [createFilePicker (파일 선택기)](#contextuicreatefilepickeroptions)
    - [createSearchInput (검색창)](#contextuicreatesearchinputoptions)
+   - [createChipGroup (다중/단일 선택 칩 그룹)](#contextuicreatechipgroupoptions)
    - [createCodeEditor (미니 코드 에디터)](#contextuicreatecodeeditoroptions)
 3. [버튼 및 액션 바](#3-버튼-및-액션-바)
-   - [createButton (버튼)](#contextuicreatebuttonoptions)
+   - [createButton (버튼 및 아이콘 지원)](#contextuicreatebuttonoptions)
+   - [createIconButton (컴팩트 정사각형 아이콘 버튼)](#contextuicreateiconbuttonoptions)
    - [createToggleButton (상태 토글 버튼)](#contextuicreatetogglebuttonoptions)
    - [createButtonRow (버튼 정렬 행)](#contextuicreatebuttonrowbuttons-htmlelement)
 4. [고수준 뷰어 및 데이터 표시 컴포넌트](#4-고수준-뷰어-및-데이터-표시-컴포넌트)
@@ -46,6 +48,7 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
    - [createDropZone (드래그앤드롭 영역)](#contextuicreatedropzoneoptions)
    - [attachTooltip (툴팁 부착)](#contextuiattachtooltipelement-options)
 6. [모달 다이얼로그 및 전용 작업 탭](#6-모달-다이얼로그-및-전용-작업-탭)
+   - [createModal (커스텀 모달 다이얼로그)](#contextuicreatemodaloptions)
    - [openTab (메인 에디터 전용 탭 열기)](#contextuiopentaboptions)
    - [openFormTab (선언형 폼 탭 열기)](#contextuiopenformtaboptions)
    - [openSubWindow (독립 서브 윈도우 띄우기 & PiP OS 분리)](#contextuiopensubwindowoptions)
@@ -64,8 +67,9 @@ Migoto Studio는 플러그인 개발자가 원시 HTML/DOM을 직접 다루지 �
 ## 1. UI 빌더 아키텍처 및 표준 규칙
 
 ### 컴포넌트 최상위 엘리먼트 통일 표준
-- 모든 UI 빌더 컴포넌트(`createInput`, `createNumberInput`, `createSelect`, `createKeyInput`, `createSplitView`, `createScrollContainer`, `createCard` 등)는 **라벨을 포함한 최상위 DOM 요소를 항상 `.element` 속성 및 `.getElement()` 메서드로 통일 제공**합니다.
-- `createRow`, `createColumn`, `createGrid`, `createCard`, `createScrollContainer`, `createSplitView`, `createTabs`, `createCollapsible`의 `children`/`content` 배열에는 DOM 요소뿐만 아니라 **위젯 인스턴스 자체를 그대로 전달**할 수 있습니다. 코어가 `context.ui.toElement()`를 통해 자동으로 최상위 엘리먼트를 언래핑하여 DOM에 부착합니다.
+- 모든 UI 빌더 컴포넌트(`createInput`, `createButton`, `createModal`, `createChipGroup`, `createSplitView`, `createCard` 등)는 **인스턴스 자체가 최상위 `HTMLElement`를 직접 상속/확장(`Object.assign`)하여 반환**됩니다.
+- 따라서 `.element`나 `.toElement()`를 추출하지 않고 `container.append(widget)`처럼 네이티브 DOM 메서드에 바로 전달할 수 있습니다. (기존 `.element`, `.getElement()` 호환성도 100% 유지)
+- `createRow`, `createColumn`, `createGrid`, `createCard`, `createScrollContainer`, `createSplitView`, `createTabs`, `createCollapsible`의 `children`/`content` 배열에도 위젯 인스턴스 자체를 그대로 전달할 수 있습니다. 코어가 `context.ui.toElement()`를 통해 자동으로 최상위 엘리먼트를 언래핑하여 DOM에 부착합니다.
 
 ### 표준 폼 유효성 검사 및 에러 피드백 API
 입력 컴포넌트(`createInput`, `createNumberInput`, `createSelect`, `createKeyInput`, `createSearchInput`, `createFilePicker`)는 모두 표준 에러 검증 메서드를 제공합니다:
@@ -159,6 +163,32 @@ const axisSelect = context.ui.createSelect({
   - `debounceMs?: number`: 디바운스 대기 시간 (기본 `200`ms)
 - **반환값**: `{ element, getValue(): string, setValue(query: string): void, clear(): void, focus(): void, setError, clearError, hasError }`
 
+#### `context.ui.createChipGroup(options)`
+다중 선택 태그 그룹 또는 단일 선택 세그먼트 버튼 그룹을 생성합니다.
+- **옵션**:
+  - `label?: string`: 폼 라벨
+  - `multiple?: boolean`: 다중 선택 허용 여부 (`true` 시 태그 다중 선택, `false` 시 단일 라디오/세그먼트 모드)
+  - `options: Array<string | { value: string, label: string, tooltip?: string, disabled?: boolean }>`: 옵션 목록
+  - `value?: string | string[]`: 초기 선택값
+  - `variant?: 'default' | 'compact' | 'segmented'`: 스타일 변형
+  - `disabled?: boolean`: 전체 비활성화 여부
+  - `onChange?: (value: string | string[]) => void`: 선택 변경 콜백
+- **반환값**: `{ element, container, getValue(): string | string[], setValue(val): void, setOptions(opts): void, setDisabled(d): void }`
+
+```typescript
+const partChips = context.ui.createChipGroup({
+  label: '적용 부위',
+  multiple: true,
+  options: [
+    { value: 'head', label: '머리' },
+    { value: 'body', label: '몸체' },
+    { value: 'dress', label: '의상' },
+  ],
+  value: ['head'],
+  onChange: (selected) => console.log('선택된 부위:', selected),
+});
+```
+
 #### `context.ui.createCodeEditor(options)`
 - **옵션**:
   - `label?: string`: 에디터 상단 라벨
@@ -174,11 +204,24 @@ const axisSelect = context.ui.createSelect({
 
 #### `context.ui.createButton(options)`
 - **옵션**:
-  - `text: string`: 버튼 텍스트
-  - `variant?: 'primary' | 'secondary' | 'small' | 'danger'`: 버튼 스타일 (기본 `'secondary'`)
+  - `text?: string`: 버튼 텍스트
+  - `icon?: string`: 내장 아이콘(`'refresh'`, `'plus'`, `'trash'`, `'copy'`, `'check'`, `'edit'`, `'folder'`, `'play'`, `'settings'`, `'search'`, `'close'`) 또는 커스텀 SVG
+  - `iconOnly?: boolean`: 텍스트 없이 아이콘만 표시하는 정사각형 컴팩트 모드
+  - `title?: string`: 마우스 오버 툴팁 및 aria-label
+  - `variant?: 'primary' | 'secondary' | 'small' | 'danger' | 'ghost'`: 버튼 스타일 (기본 `'secondary'`)
   - `disabled?: boolean`: 비활성화 여부
   - `onClick?: (e: MouseEvent) => void | Promise<void>`: 클릭 이벤트 핸들러
-- **반환값**: `HTMLButtonElement`
+- **반환값**: `ButtonInstance` (`HTMLButtonElement` 직접 확장, `.setText(t)`, `.setIcon(i)`, `.setDisabled(d)` 내장)
+
+#### `context.ui.createIconButton(options)`
+툴바나 리스트 우측에 최적화된 컴팩트 정사각형 아이콘 전용 버튼을 생성합니다 (`createButton({ icon, iconOnly: true, ... })`의 단축 헬퍼).
+- **옵션**:
+  - `icon: string`: 내장 아이콘 이름 또는 SVG 문자열
+  - `title?: string`: 툴팁 설명
+  - `variant?: 'primary' | 'secondary' | 'small' | 'danger' | 'ghost'`: 버튼 스타일
+  - `disabled?: boolean`: 비활성화 여부
+  - `onClick?: (e: MouseEvent) => void | Promise<void>`: 클릭 이벤트 핸들러
+- **반환값**: `ButtonInstance`
 
 #### `context.ui.createToggleButton(options)`
 클릭 시 켜짐/꺼짐(Active) 상태가 전환되는 상태 토글 버튼을 생성합니다. 3D 뷰어의 와이어프레임 토글, 그리드 토글, 자동 회전 버튼 등 상태를 시각적으로 기억해야 하는 컨트롤에 최적입니다.
@@ -374,6 +417,47 @@ Flexbox 계층 붕괴가 100% 방어된 분할 뷰 컨테이너를 생성합니�
 ---
 
 ## 6. 모달 다이얼로그 및 전용 작업 탭
+
+#### `context.ui.createModal(options)`
+설정 팝업, 섹션 등록 폼, 확인/취소 알림 등 커스텀 다이얼로그 모달을 생성합니다. 배경 어둡게 처리(딤), ESC 키 및 배경 클릭 자동 닫기, 반응형 크기 조절, 하단 액션 버튼 행을 표준 탑재합니다.
+- **옵션**:
+  - `title?: string`: 모달 상단 타이틀
+  - `description?: string`: 보조 설명 문구
+  - `content?: HTMLElement | (HTMLElement)[]`: 본문 컨텐츠 (위젯 인스턴스 직접 전달 가능)
+  - `actions?: HTMLElement[]`: 하단 버튼 행 배열
+  - `width?: 'small' | 'medium' | 'large' | number | string`: 모달 너비 (`'small'` 360px, `'medium'` 480px, `'large'` 640px 또는 직접 지정)
+  - `closeOnBackdrop?: boolean`: 배경 클릭 시 닫기 여부 (기본 `true`)
+  - `closeOnEsc?: boolean`: ESC 키 입력 시 닫기 여부 (기본 `true`)
+  - `showCloseButton?: boolean`: 우측 상단 닫기(X) 버튼 표시 (기본 `true`)
+  - `onOpen?: () => void`: 모달 오픈 시 콜백
+  - `onClose?: () => void`: 모달 닫힘 시 콜백
+- **반환값**: `{ element, panel, header, body, footer, open(): void, close(): void, isOpen(): boolean, setTitle(t): void, setDescription(d): void, setContent(c): void }`
+
+```typescript
+const modal = context.ui.createModal({
+  title: '해시 스킵 섹션 추가',
+  description: '특정 부위를 투명화/제거하기 위한 섹션을 등록합니다.',
+  width: 'medium',
+  content: formContainer,
+  actions: [
+    context.ui.createButton({
+      text: '취소',
+      variant: 'ghost',
+      onClick: () => modal.close(),
+    }),
+    context.ui.createButton({
+      text: '추가',
+      variant: 'primary',
+      onClick: () => {
+        saveSection();
+        modal.close();
+      },
+    }),
+  ],
+});
+
+modal.open();
+```
 
 #### `context.ui.openTab(options)`
 메인 에디터 영역에 독립된 플러그인 탭을 생성하고 포커스합니다. 탭 전환 시 DOM 트리와 입력 상태가 영구 보존됩니다:

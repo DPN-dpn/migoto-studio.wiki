@@ -118,6 +118,8 @@ if (result.accepted) {
 - `pickFile(options?)`: 사용자가 시스템 파일 대화창에서 파일을 선택할 수 있도록 트리거합니다 (`Promise<string | null>`).
 - `showInFolder(path)`: 운영체제 파일 탐색기에서 해당 파일의 위치를 강조 표시하여 엽니다.
 - `createBackup(file, label?)`: 안전을 위해 현재 파일의 사본 백업을 생성합니다.
+- `onDidChangeActiveFile(listener)`: 활성 에디터 파일이 변경되거나 열릴 때 호출되는 리스너 등록 (해제 함수 반환)
+- `onDidChangeActiveFolder(listener)`: 모드 작업 폴더가 열리거나 닫힐 때 호출되는 리스너 등록 (열렸을 때 절대 경로 `string`, 닫혔을 때 `null` 전달, 해제 함수 반환)
 - `getOpenTabs()`: 현재 열려 있는 모든 에디터/뷰어 탭 목록(`DocumentTab[]`) 반환
 - `focusTab(tabId)`: 특정 탭으로 화면 전환
 - `closeTab(tabId)`: 특정 탭 닫기

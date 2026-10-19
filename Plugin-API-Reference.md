@@ -13,6 +13,7 @@ Migoto Studio 플러그인의 `activate(context)` 함수로 전달되는 `Plugin
 6. [플러그인 독립 영속 스토리지 (`context.storage`)](#6-플러그인-독립-영속-스토리지-contextstorage)
 7. [시스템 프로세스 실행 API (`context.system` - 데스크톱 전용)](#7-시스템-프로세스-실행-api-contextsystem---데스크톱-전용)
 8. [네트워크 통신 API (`context.fetch`)](#8-네트워크-통신-api-contextfetch)
+9. [콘솔 로깅 API (`context.logger`)](#9-콘솔-로깅-api-contextlogger)
 
 ---
 
@@ -227,8 +228,36 @@ const data = await response.json();
 
 ---
 
+## 9. 콘솔 로깅 API (`context.logger`)
+
+플러그인 실행 중 발생하는 동작 상태, 정보, 경고, 디버그 데이터, 오류 메시지를 에디터 하단의 **[출력 콘솔]**(`Ctrl+\``) 창에 실시간 출력합니다.  
+각 로그에는 자동으로 해당 플러그인의 식별 태그(`[Plugin: 플러그인명]`)가 부착되며, 타임스탬프와 레벨별 색상 필터링, 객체 펼쳐보기, 클립보드 복사 기능을 지원합니다.
+
+```typescript
+// 1. 일반 정보 로그
+context.logger.info('INI 모드 분석 완료', { sectionCount: 12 });
+
+// 2. 경고 로그
+context.logger.warn('일부 텍스처 해시 파일이 누락되었습니다.', missingList);
+
+// 3. 에러 로그 (스택 트레이스 및 객체 지원)
+try {
+  runTask();
+} catch (err) {
+  context.logger.error('스크립트 실행 중 예외 발생:', err);
+}
+
+// 4. 디버그 로그
+context.logger.debug('파싱 내부 파라미터:', intermediateData);
+```
+
+> **단축키 안내**: 에디터 상단 메뉴 **[보기] -> [콘솔창 보기]**, 단축키 **`Ctrl+\``**, 또는 하단 상태바의 **[콘솔]** 버튼을 통해 콘솔창을 언제든지 열고 닫을 수 있습니다.
+
+---
+
 ## 🔗 관련 문서
 - 📖 [플러그인 시스템 전체 가이드 (Plugin-System)](Plugin-System)
 - 🎨 [고수준 UI 빌더 가이드 (Plugin-UI-Builder)](Plugin-UI-Builder)
 - 🤖 [외부 AI 플러그인 제작 지침서 (docs/AGENTS.md)](https://github.com/DPN-dpn/migoto-studio/blob/main/docs/AGENTS.md)
+
 

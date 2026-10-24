@@ -330,15 +330,35 @@ GitHub 출처가 등록된 모든 플러그인의 최신 릴리스 버전을 비
 #### (6) `context.plugins.getGitHubSource(pluginId: string): PluginGitHubSource | undefined`
 특정 플러그인의 등록된 GitHub 출처 정보를 조회합니다.
 
-```typescript
-// 예: GitHub에서 플러그인 설치
-await context.plugins.installFromGitHub('https://github.com/DPN-dpn/migoto-custom-plugin');
+#### (7) `context.plugins.registerApi(api: any): void`
+현재 플러그인의 공개 API를 등록하여 다른 플러그인이 사용할 수 있도록 공유합니다. (`activate(context)`에서 반환한 객체도 자동 등록됩니다.)
 
-// 예: 업데이트 확인
-const source = context.plugins.getGitHubSource('custom-plugin');
-if (source?.updateAvailable) {
-  context.logger.info(`새 버전 사용 가능: v${source.lastCheckedVersion}`);
+#### (8) `context.plugins.getPluginApi<T>(pluginId: string): T | undefined`
+다른 플러그인이 공개한 API 객체를 조회합니다. 대상 플러그인이 미활성화 또는 미등록 상태이면 `undefined`를 반환합니다.
+
+#### (9) `context.plugins.hasPluginApi(pluginId: string): boolean`
+특정 플러그인의 공개 API 등록 여부를 확인합니다.
+
+#### (10) `context.plugins.checkDependencies(pluginId: string): DependencyCheckResult[]`
+특정 플러그인에 선언된 종속성(`dependencies`) 목록의 상태(정상, 누락, 비활성화, 버전 불일치)를 검사합니다.
+
+#### (11) `context.plugins.installDependency(dependencyId: string, spec?: string): Promise<boolean>`
+필요한 종속성 플러그인을 원격 GitHub 저장소 또는 매니페스트 스펙으로부터 비동기로 설치합니다.
+
+```typescript
+// 예: 공개 API 등록
+context.plugins.registerApi({
+  doTransform: (data) => transform(data),
+});
+
+// 예: 다른 플러그인의 API 호출
+const transformer = context.plugins.getPluginApi('transformer-lib');
+if (transformer) {
+  transformer.doTransform(mesh);
 }
+
+// 예: 종속성 상태 확인
+const depStatus = context.plugins.checkDependencies('my-tool');
 ```
 
 ---

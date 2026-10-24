@@ -89,7 +89,11 @@ my-advanced-plugin/
   "icon": "icon.svg",
   "category": "tools",
   "location": "좌측 사이드바 탭",
-  "main": "index.js"
+  "main": "index.js",
+  "dependencies": {
+    "shared-math-lib": "^1.0.0",
+    "remote-tool": "https://github.com/owner/remote-tool#>=2.0.0"
+  }
 }
 ```
 
@@ -105,6 +109,9 @@ my-advanced-plugin/
 - `category`: `tools` | `assets` | `ai` | `general`
 - `location`: 플러그인의 주요 UI 배치 위치 설명 (예: `"좌측 사이드바 탭"`, `"상단 메뉴 바"`, `"에디터 린터"` 등, 선택 사항, 생략 시 기본값 `"좌측 사이드바 탭"`)
 - `main`: 진입점 스크립트 파일명 (생략 시 `index.js`, `plugin.js`, `main.js` 순으로 자동 탐색)
+- `dependencies`: 필요한 타 플러그인 종속성 목록 (선택 사항, `{ "플러그인ID": "버전제약식 또는 GitHub URL" }`)
+  - Semver 버전 제약: `^1.0.0`, `~1.2.0`, `>=1.0.0`, `*`, `1.2.3` 등
+  - GitHub URL 직접 지정: `https://github.com/owner/repo#>=1.0.0` 또는 `owner/repo` 지원
 
 ---
 
@@ -190,6 +197,34 @@ export default {
     context.ui.showToast(`${context.manifest.name} 활성화됨`, 'info');
   },
   deactivate() {}
+};
+```
+
+### 4) 플러그인 종속성 해결 및 API 공유 (Inter-Plugin Communication)
+플러그인 간에 공통 로직을 라이브러리 형태로 분리하거나 다른 플러그인의 기능을 활용할 수 있습니다:
+
+1. **위상 정렬 기반 순서 보장**: 매니페스트 `dependencies`에 명시된 플러그인이 항상 먼저 활성화됩니다.
+2. **조건부 대기 및 자동 재로드**: 종속 플러그인이 미설치/비활성화/버전 불일치인 경우 활성화가 보류되며, 문제가 해결(종속 플러그인 설치 또는 활성화)되면 자동으로 활성화됩니다.
+3. **공개 API 공유**:
+```javascript
+// [라이브러리 플러그인]: activate에서 객체를 리턴하거나 context.plugins.registerApi 사용
+export default {
+  activate(context) {
+    return {
+      computeHash: (str) => { /* ... */ },
+    };
+  }
+};
+```
+```javascript
+// [소비자 플러그인]: getPluginApi로 가져와 사용
+export default {
+  activate(context) {
+    const mathLib = context.plugins.getPluginApi('math-lib');
+    if (mathLib) {
+      console.log(mathLib.computeHash('sample'));
+    }
+  }
 };
 ```
 

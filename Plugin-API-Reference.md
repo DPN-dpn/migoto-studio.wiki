@@ -321,14 +321,24 @@ context.slots.removeTextureSlot('TextureOverrideJaneTail', 'UnusedSlot');
 #### (3) `context.plugins.onDidChangePlugins(listener): () => void`
 플러그인이 **활성화(`activated`)**, **비활성화(`deactivated`)**, **설치(`installed`)**, **삭제(`uninstalled`)**될 때 발생하는 이벤트를 수신합니다.
 
+#### (4) `context.plugins.installFromGitHub(url: string): Promise<boolean>`
+GitHub 저장소 링크(예: `https://github.com/owner/repo` 또는 `owner/repo`)로부터 플러그인을 다운로드하여 자동 설치합니다. 최신 Release ZIP 또는 기본 브랜치 아카이브를 추출하여 설치합니다.
+
+#### (5) `context.plugins.checkUpdates(): Promise<void>`
+GitHub 출처가 등록된 모든 플러그인의 최신 릴리스 버전을 비동기로 확인하고 업데이트 가능 상태를 갱신합니다.
+
+#### (6) `context.plugins.getGitHubSource(pluginId: string): PluginGitHubSource | undefined`
+특정 플러그인의 등록된 GitHub 출처 정보를 조회합니다.
+
 ```typescript
-const unlisten = context.plugins.onDidChangePlugins((event) => {
-  context.logger.info(`[플러그인 변경] ${event.action}: ${event.manifest.name} (${event.pluginId})`);
-  if (event.action === 'activated' && event.pluginId === 'zzmi-support') {
-    // ZZMI 플러그인이 켜졌을 때 슬롯 다시 분석
-    context.slots.refreshSlots();
-  }
-});
+// 예: GitHub에서 플러그인 설치
+await context.plugins.installFromGitHub('https://github.com/DPN-dpn/migoto-custom-plugin');
+
+// 예: 업데이트 확인
+const source = context.plugins.getGitHubSource('custom-plugin');
+if (source?.updateAvailable) {
+  context.logger.info(`새 버전 사용 가능: v${source.lastCheckedVersion}`);
+}
 ```
 
 ---

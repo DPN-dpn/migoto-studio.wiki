@@ -677,6 +677,15 @@ context.ui.registerSidebarView({
 #### `context.ui.registerStatusBarItem(options)`
 하단 상태표시줄에 클릭 가능한 상태 표시 위젯을 추가합니다 (`{ id, text, tooltip?, onClick? }`).
 
+#### `context.ui.getTheme()` & `context.ui.onDidChangeTheme(listener)`
+현재 에디터 테마(`'dark'` | `'light'`)를 반환하거나 테마 변경 이벤트를 실시간으로 감지합니다:
+```typescript
+const theme = context.ui.getTheme(); // 'dark' | 'light'
+const unlistenTheme = context.ui.onDidChangeTheme(({ theme }) => {
+  // 테마 전환 시 커스텀 Canvas 또는 SVG 차트 재렌더링
+});
+```
+
 ---
 
 ## 🔗 관련 문서

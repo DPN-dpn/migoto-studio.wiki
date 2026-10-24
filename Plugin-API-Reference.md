@@ -295,6 +295,9 @@ context.logger.debug('파싱 내부 파라미터:', intermediateData);
 #### (8) `context.slots.removeTextureSlot(sectionName: string, slotId: string): void`
 특정 모델 섹션의 텍스처 슬롯을 수동 삭제합니다.
 
+#### (9) `context.slots.getDetectedTextureFiles(): string[]`
+INI 파일들 전역에서 감지된 텍스처/이미지 파일명 목록을 반환합니다.
+
 ```typescript
 // 예: Diffuse 텍스처 파일명을 직접 수동 지정
 context.slots.setTextureSlot('TextureOverrideJaneTail', 'Diffuse', 'Jane_Tail_D.dds', 'diffuse');

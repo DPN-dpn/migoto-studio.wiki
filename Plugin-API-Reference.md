@@ -275,7 +275,7 @@ context.logger.debug('파싱 내부 파라미터:', intermediateData);
 현재 분석/매칭된 모든 부위의 모델 및 텍스처 슬롯 목록을 반환합니다.
 
 #### (2) `context.slots.getSlot(part: string): ModelSlot | undefined`
-특정 부위(`'head'`, `'body'`, `'dress'`, `'hair'`, `'face'`, `'weapon'`, `'extra'`, `'custom'`)의 모델 슬롯 정보를 조회합니다.
+모드에서 동적으로 파악된 부위명(예: `'BodyA'`, `'BodyB'`, `'Tail'`, `'SharkBlade'` 등)이나 임의의 부위명 문자열로 대소문자 구분 없이 모델 슬롯 정보를 조회합니다. (사전 등록 부위뿐 아니라 모더가 명명한 모든 부위 지원)
 
 #### (3) `context.slots.onDidChangeSlots(listener): () => void`
 슬롯 매칭 결과가 갱신(수동 변경 또는 파일 저장 등)되었을 때 호출되는 리스너를 등록합니다. (플러그인 언로드 시 자동 해제)

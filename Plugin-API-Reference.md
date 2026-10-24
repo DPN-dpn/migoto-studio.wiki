@@ -15,6 +15,7 @@ Migoto Studio 플러그인의 `activate(context)` 함수로 전달되는 `Plugin
 8. [네트워크 통신 API (`context.fetch`)](#8-네트워크-통신-api-contextfetch)
 9. [콘솔 로깅 API (`context.logger`)](#9-콘솔-로깅-api-contextlogger)
 10. [3D 모델 및 텍스처 슬롯 매칭 API (`context.slots`)](#10-3d-모델-및-텍스처-슬롯-매칭-api-contextslots)
+11. [플러그인 생명주기 및 상태 관리 API (`context.plugins`)](#11-플러그인-생명주기-및-상태-관리-api-contextplugins)
 
 ---
 
@@ -288,14 +289,42 @@ context.logger.debug('파싱 내부 파라미터:', intermediateData);
 #### (6) `context.slots.registerTextureSlotResolver(resolver): () => void`
 게임/런처별 특수 텍스처 구문(예: ZZMI SlotFix, TTL 등)을 해석하기 위한 커스텀 슬롯 리졸버를 등록합니다.
 
+#### (7) `context.slots.setTextureSlot(sectionName: string, slotId: string, textureFile: string, slotType?: string): void`
+특정 모델 섹션에 매칭된 텍스처 슬롯의 파일명을 수동 지정/수정하거나 새 슬롯을 추가합니다.
+
+#### (8) `context.slots.removeTextureSlot(sectionName: string, slotId: string): void`
+특정 모델 섹션의 텍스처 슬롯을 수동 삭제합니다.
+
 ```typescript
-context.slots.registerTextureSlotResolver({
-  id: 'custom-slot-fix',
-  name: '커스텀 슬롯 리졸버',
-  priority: 10,
-  resolveSlots: (section, doc, allDocs) => {
-    // 텍스처 슬롯 목록 반환
-  },
+// 예: Diffuse 텍스처 파일명을 직접 수동 지정
+context.slots.setTextureSlot('TextureOverrideJaneTail', 'Diffuse', 'Jane_Tail_D.dds', 'diffuse');
+
+// 예: 불필요한 슬롯 제거
+context.slots.removeTextureSlot('TextureOverrideJaneTail', 'UnusedSlot');
+```
+
+---
+
+## 11. 플러그인 생명주기 및 상태 관리 API (`context.plugins`)
+
+설치된 플러그인들의 상태를 파악하고, 플러그인의 활성화/비활성화/설치/삭제 이벤트를 실시간으로 감지합니다.
+
+#### (1) `context.plugins.getPlugins(): PluginInfo[]`
+현재 설치된 모든 플러그인 목록과 각 플러그인의 활성화 여부(`enabled`), 빌트인 여부(`isBuiltin`)를 반환합니다.
+
+#### (2) `context.plugins.isEnabled(pluginId: string): boolean`
+특정 플러그인의 현재 활성화 여부를 확인합니다.
+
+#### (3) `context.plugins.onDidChangePlugins(listener): () => void`
+플러그인이 **활성화(`activated`)**, **비활성화(`deactivated`)**, **설치(`installed`)**, **삭제(`uninstalled`)**될 때 발생하는 이벤트를 수신합니다.
+
+```typescript
+const unlisten = context.plugins.onDidChangePlugins((event) => {
+  context.logger.info(`[플러그인 변경] ${event.action}: ${event.manifest.name} (${event.pluginId})`);
+  if (event.action === 'activated' && event.pluginId === 'zzmi-support') {
+    // ZZMI 플러그인이 켜졌을 때 슬롯 다시 분석
+    context.slots.refreshSlots();
+  }
 });
 ```
 

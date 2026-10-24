@@ -39,7 +39,7 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 | 플러그인 | 위치 | 버전 | 설명 | 활용 API |
 | :--- | :--- | :--- | :--- | :--- |
 | **Python Runner** | `default-plugins/python-runner/` | `1.3.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 (공식 파일 선택기 `createFilePicker` 적용) | `context.ui` (createFilePicker, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
-| **DDS / 텍스처 뷰어** | `default-plugins/asset-viewer/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
+| **텍스처 라이브러리** | `default-plugins/texture-library/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
 | **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
 | **커스텀 린트** | `default-plugins/custom-lint/` | `1.4.0` | 원본 3DMigoto ini에 없는 범용 XXMI 기본 규격 전담 (네임스페이스 선언/교차참조, 리소스 실재성 검사) | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
 | **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.2` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.linter.registerDiagnosticFilter`, `context.templates.registerTemplate`, `context.ui.openFormTab` |

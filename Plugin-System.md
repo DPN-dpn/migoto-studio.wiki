@@ -103,6 +103,7 @@ my-advanced-plugin/
   - **직접 입력한 SVG 마크업**: `<svg viewBox="0 0 24 24" ...>...</svg>`
   - **이모지 및 텍스트 약어**: 이모지 문자열 또는 2~3글자 영문 텍스트
 - `category`: `tools` | `assets` | `ai` | `general`
+- `location`: 플러그인의 주요 UI 배치 위치 설명 (예: `"좌측 사이드바 탭"`, `"상단 메뉴 바"`, `"에디터 린터"` 등, 선택 사항, 생략 시 기본값 `"좌측 사이드바 탭"`)
 - `main`: 진입점 스크립트 파일명 (생략 시 `index.js`, `plugin.js`, `main.js` 순으로 자동 탐색)
 
 ---

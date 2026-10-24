@@ -14,6 +14,7 @@ Migoto Studio 플러그인의 `activate(context)` 함수로 전달되는 `Plugin
 7. [시스템 프로세스 실행 API (`context.system` - 데스크톱 전용)](#7-시스템-프로세스-실행-api-contextsystem---데스크톱-전용)
 8. [네트워크 통신 API (`context.fetch`)](#8-네트워크-통신-api-contextfetch)
 9. [콘솔 로깅 API (`context.logger`)](#9-콘솔-로깅-api-contextlogger)
+10. [3D 모델 및 텍스처 슬롯 매칭 API (`context.slots`)](#10-3d-모델-및-텍스처-슬롯-매칭-api-contextslots)
 
 ---
 
@@ -265,9 +266,45 @@ context.logger.debug('파싱 내부 파라미터:', intermediateData);
 
 ---
 
+## 10. 3D 모델 및 텍스처 슬롯 매칭 API (`context.slots`)
+
+모드 폴더 내 INI 파일들을 스캔하여 3D 모델 부위(Head, Body, Dress, Hair, Face, Weapon 등)와 바인딩된 텍스처 슬롯(Diffuse, Normal, LightMap 등)을 추적하고 상호작용합니다.
+
+#### (1) `context.slots.getSlots(): ModelSlot[]`
+현재 분석/매칭된 모든 부위의 모델 및 텍스처 슬롯 목록을 반환합니다.
+
+#### (2) `context.slots.getSlot(part: string): ModelSlot | undefined`
+특정 부위(`'head'`, `'body'`, `'dress'`, `'hair'`, `'face'`, `'weapon'`, `'extra'`, `'custom'`)의 모델 슬롯 정보를 조회합니다.
+
+#### (3) `context.slots.onDidChangeSlots(listener): () => void`
+슬롯 매칭 결과가 갱신(수동 변경 또는 파일 저장 등)되었을 때 호출되는 리스너를 등록합니다. (플러그인 언로드 시 자동 해제)
+
+#### (4) `context.slots.refreshSlots(): Promise<ModelSlot[]>`
+모드 폴더와 열린 INI 파일들을 즉시 재분석하여 최신 슬롯 목록을 갱신합니다.
+
+#### (5) `context.slots.setPartMapping(sectionName: string, part: string): void`
+특정 섹션을 특정 부위로 수동 매칭합니다. (사용자 UI의 수동 매칭과 동일하게 반영)
+
+#### (6) `context.slots.registerTextureSlotResolver(resolver): () => void`
+게임/런처별 특수 텍스처 구문(예: ZZMI SlotFix, TTL 등)을 해석하기 위한 커스텀 슬롯 리졸버를 등록합니다.
+
+```typescript
+context.slots.registerTextureSlotResolver({
+  id: 'custom-slot-fix',
+  name: '커스텀 슬롯 리졸버',
+  priority: 10,
+  resolveSlots: (section, doc, allDocs) => {
+    // 텍스처 슬롯 목록 반환
+  },
+});
+```
+
+---
+
 ## 🔗 관련 문서
 - 📖 [플러그인 시스템 전체 가이드 (Plugin-System)](Plugin-System)
 - 🎨 [고수준 UI 빌더 가이드 (Plugin-UI-Builder)](Plugin-UI-Builder)
 - 🤖 [외부 AI 플러그인 제작 지침서 (docs/AGENTS.md)](https://github.com/DPN-dpn/migoto-studio/blob/main/docs/AGENTS.md)
+
 
 

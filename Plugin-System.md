@@ -49,7 +49,7 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 - `file-check/`: 모드 폴더 내 참조된 리소스 파일(DDS, BUF 등)의 실제 존재 여부 검사
 - `namespace-check/`: XXMI 네임스페이스 및 변수 유효성 검증, 프로젝트 전체 크로스 파일 심볼 인덱싱 및 정의/참조 탐색(Go to Definition / Find References)
 - `zzmi/`: ZZMI (젠레스 존 제로) 텍스처 슬롯픽스(SlotFix) 리졸버, WEngineFX 및 TTL (Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원
-- `srmi/`: SRMI (붕괴: 스타레일) `$\SRMI\vertex_count`, `Resource\SRMI\PositionBuffer`, `Resource\SRMI\BlendBuffer` 전용 변수/리소스 구문 및 버텍스 수 오버라이드 템플릿 지원
+- `srmi/`: SRMI (붕괴: 스타레일) `$\SRMI\vertex_count`, `Resource\SRMI\PositionBuffer`, `Resource\SRMI\BlendBuffer` 전용 변수/리소스 구문 지원
 
 ---
 

@@ -41,15 +41,17 @@ Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동�
 | **Python Runner** | `default-plugins/python-runner/` | `1.3.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 (공식 파일 선택기 `createFilePicker` 적용) | `context.ui` (createFilePicker, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
 | **텍스처 라이브러리** | `default-plugins/texture-library/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
 | **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
-| **커스텀 린트** | `default-plugins/custom-lint/` | `1.5.0` | XXMI/ZZMI/SRMI 모딩 문법(help.ini, TTL, vertex_count) 유효성 검사, 리소스 실재성 검사, 텍스처 슬롯픽스 리졸버 및 코드 템플릿 제공 | `context.linter` (registerRule, registerAllowedResource, registerAllowedVariable, registerAllowedUsedVariable, registerDiagnosticFilter), `context.templates.registerTemplate`, `context.slots.registerTextureSlotResolver`, `context.editor.registerDefinitionProvider` |
+| **커스텀 린트** | `default-plugins/custom-lint/` | `2.0.0` | ZZMI 텍스처 슬롯픽스/TTL 투명도 및 SRMI 전용 모딩 문법 검사, 슬롯 매칭 리졸버 및 코드 템플릿 제공 (공식 모딩 확장 예제 플러그인) | `context.linter` (registerAllowedResource, registerAllowedVariable, registerAllowedUsedVariable, registerDiagnosticFilter), `context.templates.registerTemplate`, `context.slots.registerTextureSlotResolver` |
 
-### 💡 커스텀 린트(`custom-lint`)의 모듈화 구조
-린트 플러그인은 기능별로 하위 디렉터리로 나뉘어 깔끔하게 모듈화되어 있습니다:
-- `builtin-syntax/`: XXMI 표준 내장 커맨드리스트/함수 및 `ShaderFixes\help.ini` 레거시 구문(`CustomShader\...`, `$\ShaderFixes\help.ini\notification_timeout`, `Resource\...`) 지원
-- `file-check/`: 모드 폴더 내 참조된 리소스 파일(DDS, BUF 등)의 실제 존재 여부 검사
-- `namespace-check/`: XXMI 네임스페이스 및 변수 유효성 검증, 프로젝트 전체 크로스 파일 심볼 인덱싱 및 정의/참조 탐색(Go to Definition / Find References)
-- `zzmi/`: ZZMI (젠레스 존 제로) 텍스처 슬롯픽스(SlotFix) 리졸버, WEngineFX 및 TTL (Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원
-- `srmi/`: SRMI (붕괴: 스타레일) `$\SRMI\vertex_count`, `Resource\SRMI\PositionBuffer`, `Resource\SRMI\BlendBuffer` 전용 변수/리소스 구문 지원
+### 💡 커스텀 린트(`custom-lint`)와 코어 린터의 역할 분담
+v2.0.0부터 범용 모딩 기능은 에디터 코어(`src/core/lint/`)로 완전히 이관되었으며, 플러그인은 특정 게임/도구 전용 기능을 확장하는 모범적인 레퍼런스 코드로 작동합니다:
+- **코어 내장 기능 (플러그인 없이 기본 지원)**:
+  - `builtin-syntax/`: XXMI 표준 내장 커맨드리스트/함수 및 `ShaderFixes\help.ini` 레거시 구문(`CustomShader\...`, `$\ShaderFixes\help.ini\notification_timeout`, `Resource\...`) 자동 허용
+  - `file-check/`: 모드 폴더 내 `filename = ...` 구문에서 참조된 리소스 파일(DDS, BUF 등)의 실재성 검사
+  - `namespace-check/`: 프로젝트 전체 크로스 파일 네임스페이스 인덱싱, 변수/함수 유효성 검사 및 심볼 정의/참조 탐색(F12 / Shift+F12)
+- **플러그인 확장 기능 (`custom-lint`)**:
+  - `zzmi/`: ZZMI (젠레스 존 제로) 텍스처 슬롯픽스(SlotFix) 동적 리졸버, WEngineFX 및 TTL (Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원
+  - `srmi/`: SRMI (붕괴: 스타레일) `$\SRMI\vertex_count`, `Resource\SRMI\PositionBuffer`, `Resource\SRMI\BlendBuffer` 전용 변수/리소스 구문 지원
 
 ---
 

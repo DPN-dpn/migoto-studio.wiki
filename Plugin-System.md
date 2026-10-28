@@ -34,19 +34,22 @@ Migoto Studio는 다양한 모딩 도구와 에셋 뷰어를 안전하게 추가
 
 ## 2. 기본 내장 플러그인 (공식 참조 예제)
 
-Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동작하는 5개의 플러그인이 모듈화되어 포함되어 있어, 새 플러그인 제작 시 완벽한 표준 참조 코드로 활용할 수 있습니다:
+Migoto Studio 소스코드의 `default-plugins/` 디렉터리에는 실제 동작하는 4개의 플러그인이 모듈화되어 포함되어 있어, 새 플러그인 제작 시 완벽한 표준 참조 코드로 활용할 수 있습니다:
 
 | 플러그인 | 위치 | 버전 | 설명 | 활용 API |
 | :--- | :--- | :--- | :--- | :--- |
 | **Python Runner** | `default-plugins/python-runner/` | `1.3.0` | 파이썬 자동화 스크립트 실행, 넓은 에디터 탭 및 사이드바 지원 (공식 파일 선택기 `createFilePicker` 적용) | `context.ui` (createFilePicker, Select, CodeEditor, Console, openTab, registerMenuItem), `context.system.exec` |
 | **텍스처 라이브러리** | `default-plugins/texture-library/` | `1.3.0` | BC1~BC7, sRGB/Linear 감마 보정, 채널 필터링 지원 캔버스 뷰어 및 파일 선택기 | `context.editor.registerCustomViewer`, `context.ui.registerMenuItem`, `context.workspace.pickFile` |
 | **AI Assistant** | `default-plugins/ai-assistant/` | `1.2.0` | INI 구조 분석, 스마트 섹션 교체, Google Gemini / OpenAI / Ollama 원클릭 연동 지원 AI 도구 | `context.ini`, `context.ui` (Card, registerMenuItem), `context.storage`, `context.fetch` |
-| **커스텀 린트** | `default-plugins/custom-lint/` | `1.4.0` | 원본 3DMigoto ini에 없는 범용 XXMI 기본 규격 전담 (네임스페이스 선언/교차참조, 리소스 실재성 검사) | `context.linter.registerRule`, `context.linter.registerAllowedVariable`, `context.ui.registerMenuItem` |
-| **ZZMI 지원** | `default-plugins/zzmi-support/` | `1.3.2` | ZZMI 전용 문법(슬롯픽스, WEngineFX) 및 TTL(Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원 | `context.linter.registerAllowedResource`, `context.linter.registerAllowedVariable`, `context.linter.registerDiagnosticFilter`, `context.templates.registerTemplate`, `context.ui.openFormTab` |
+| **커스텀 린트** | `default-plugins/custom-lint/` | `1.5.0` | XXMI/ZZMI/SRMI 모딩 문법(help.ini, TTL, vertex_count) 유효성 검사, 리소스 실재성 검사, 텍스처 슬롯픽스 리졸버 및 코드 템플릿 제공 | `context.linter` (registerRule, registerAllowedResource, registerAllowedVariable, registerAllowedUsedVariable, registerDiagnosticFilter), `context.templates.registerTemplate`, `context.slots.registerTextureSlotResolver`, `context.editor.registerDefinitionProvider` |
 
-### 💡 모딩 문법 플러그인 역할 분담 및 사후 보정 원칙
-- **커스텀 린트 (`custom-lint`)**: 특정 게임이나 전용 라이브러리에 종속되지 않는 **순수 범용 XXMI 기본 문법**만을 전담합니다 (`namespace = ...`, `$\Namespace\Var`, `CommandList\Namespace\Action`, 모드 폴더 내 에셋 실재성). 외부 플러그인의 존재 여부와 무관하게 네임스페이스 미선언 시 독립적으로 경고를 생성합니다.
-- **게임/라이브러리 전용 지원 플러그인 (예: `zzmi-support`)**: 특정 게임/라이브러리의 **특화 문법 및 템플릿**(`CommandList\ZZMI\...`, `Resource\ZZMI\...`, TTL 라이브러리의 `run = CommandList\TTL\Draw`, `$\TTL\alpha`, `Resource\TTL\TransparencyTex` 등)만을 전담합니다. 커스텀 린트가 먼저 네임스페이스 경고를 생성하더라도, ZZMI 플러그인이 **사후 진단 필터링(`context.linter.registerDiagnosticFilter`)** 을 통해 해당 경고를 가로채어 문제없는 정상 코드로 보정함으로써, 플러그인 간 직접적인 코드 결합 없이도 완벽한 모듈식 독립성을 유지합니다.
+### 💡 커스텀 린트(`custom-lint`)의 모듈화 구조
+린트 플러그인은 기능별로 하위 디렉터리로 나뉘어 깔끔하게 모듈화되어 있습니다:
+- `builtin-syntax/`: XXMI 표준 내장 커맨드리스트/함수 및 `ShaderFixes\help.ini` 레거시 구문(`CustomShader\...`, `$\ShaderFixes\help.ini\notification_timeout`, `Resource\...`) 지원
+- `file-check/`: 모드 폴더 내 참조된 리소스 파일(DDS, BUF 등)의 실제 존재 여부 검사
+- `namespace-check/`: XXMI 네임스페이스 및 변수 유효성 검증, 프로젝트 전체 크로스 파일 심볼 인덱싱 및 정의/참조 탐색(Go to Definition / Find References)
+- `zzmi/`: ZZMI (젠레스 존 제로) 텍스처 슬롯픽스(SlotFix) 리졸버, WEngineFX 및 TTL (Transparency Texture Lib) 반투명 라이브러리 구문·템플릿 지원
+- `srmi/`: SRMI (붕괴: 스타레일) `$\SRMI\vertex_count`, `Resource\SRMI\PositionBuffer`, `Resource\SRMI\BlendBuffer` 전용 변수/리소스 구문 및 버텍스 수 오버라이드 템플릿 지원
 
 ---
 
